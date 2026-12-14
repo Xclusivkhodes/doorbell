@@ -1,3 +1,4 @@
+import { unpackEventId } from '@doorbell/sdk';
 import { tokenById } from './net.ts';
 import { fmtAmount, trunc } from './format.ts';
 import type { Activity } from './vault.ts';
@@ -39,7 +40,7 @@ export function buildItems(act: Activity, cursor: bigint, subLabel: (id: bigint)
           { label: 'Time-locked', amount: big(f.locked), color: 'var(--rule-lock)' },
           { label: 'Kept as free balance', amount: big(f.kept), color: 'var(--rule-remain)' },
         ].filter((l) => l.amount !== 0n);
-        items.push({ ...base, kind: 'in', title: houseTx.has(ev.txHash) ? 'House funds assigned' : atomic ? 'Payment received through /pay' : 'Payment credited by the keeper', detail: subLabel(big(f.subId)) + (atomic ? '' : ' · event ' + String(f.eventId)), subIds: [big(f.subId)], token: String(f.token), amount: big(f.amount), sign: 1, legs });
+        items.push({ ...base, kind: 'in', title: houseTx.has(ev.txHash) ? 'House funds assigned' : atomic ? 'Payment received through /pay' : 'Payment credited by the keeper', detail: subLabel(big(f.subId)) + (atomic ? '' : ' · event ' + unpackEventId(big(f.eventId))), subIds: [big(f.subId)], token: String(f.token), amount: big(f.amount), sign: 1, legs });
         break;
       }
       case 'moved':

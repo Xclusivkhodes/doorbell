@@ -57,7 +57,7 @@ export default function Recovery() {
             <div className="bar"><span style={{ width: prog + '%' }} /></div>
             <div className="row wrap" style={{ marginTop: 16, gap: 12 }}>
               <ActionButton className="btn btn-danger-outline" label="Cancel recovery (primary)" disabled={!isPrimary} run={async (stage) => { const r = await invoke(signer!, gcall('cancel_recovery'), { guardians: [gid] }, stage); await reload(); return r; }} />
-              <ActionButton label="Finish recovery" disabled={left > 0 || !signer || !(isPrimary || seedMatches)} run={async (stage) => { const r = await invoke(signer!, gcall('finish_recovery'), { guardians: [gid], recoverySecret: isPrimary ? undefined : seed!.keys.secretKey }, stage); await reload(); return r; }} />
+              <ActionButton label={seedMatches ? 'Finish recovery (signed with the seed)' : 'Finish recovery (primary)'} disabled={left > 0 || !signer || !(isPrimary || seedMatches)} run={async (stage) => { const r = await invoke(signer!, gcall('finish_recovery'), { guardians: [gid], recoverySecret: seedMatches ? seed!.keys.secretKey : undefined }, stage); await reload(); return r; }} />
               {!isPrimary && <span className="hint">Cancel needs the current primary. Finishing needs the recovery seed (or the primary) once the delay has passed.</span>}
             </div>
           </>
