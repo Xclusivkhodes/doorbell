@@ -130,8 +130,8 @@ test('a batch that exceeds the event-size limit on-chain is halved, not retried 
   assert.equal(r.raced, undefined);
   assert.deepEqual(r.credited.map((d) => Number(d.eventId)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   assert.equal(k.batchSize, 3);
-  // 10 fails, 5 fails, then 3+2, 3+2, then 11..13 at the learned size.
-  assert.deepEqual(sent.map((c) => c.ids.length), [10, 5, 3, 2, 5, 3, 2, 3]);
+  // 10 fails, 5 fails, then 3+2, and the rest at the learned size of 3 (no second failure).
+  assert.deepEqual(sent.map((c) => c.ids.length), [10, 5, 3, 2, 3, 2, 3]);
   assert.equal(r.quarantined.length, 0);
 });
 
