@@ -1,0 +1,45 @@
+# Hosted keeper for the setup vault: one stateless pass every 5 minutes.
+# Each run reads the vault's on-chain cursor, credits any new W-address
+# payments, and exits, so overlapping or skipped runs are safe. GitHub may
+# delay or drop scheduled runs under load; trigger it by hand (Run workflow)
+# or run `npm run keeper` locally when you need a credit now.
+# Every 6 hours (and on manual runs) it also does the permissionless TTL upkeep.
+# Key: repo secret DOORBELL_KEEPER_SECRET, a dedicated testnet keeper added by
+# `npm run ops:ci-keeper`. It is never committed.
+name: keeper
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      ttl:
+        description: Also run the TTL upkeep
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - name: One keeper pass (+ TTL upkeep every 6 h or on manual runs)
+        env:
+          DOORBELL_KEEPER_SECRET: ${{ secrets.DOORBELL_KEEPER_SECRET }}
+          MANUAL_TTL: ${{ github.event_name == 'workflow_dispatch' && inputs.ttl }}
+        run: |
+          if [ -z "$DOORBELL_KEEPER_SECRET" ]; then echo "DOORBELL_KEEPER_SECRET is not set"; exit 1; fi
+          export DOORBELL_VAULT_ID=$(jq -r .vault.contractId docs/evidence/deployment.json)
+          export DOORBELL_FLOOR_LEDGER=$(jq -r .vault.deployLedger docs/evidence/deployment.json)
+          ARGS="--once"
+          if [ "$MANUAL_TTL" = "true" ] || { [ $(( 10#$(date -u +%H) % 6 )) -eq 0 ] && [ $(( 10#$(date -u +%M) )) -lt 5 ]; }; then ARGS="$ARGS --ttl"; fi
+          npm run keeper -- $ARGS

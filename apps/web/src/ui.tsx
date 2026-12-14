@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { asset } from './lib/live.ts';
 import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
@@ -165,7 +166,7 @@ export function Shell({ active, crumbs, children }: { active: string; crumbs: Re
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand"><img src="/brand/logo-wordmark.svg" alt="Doorbell" /></div>
+        <div className="brand"><img src={asset('brand/logo-wordmark.svg')} alt="Doorbell" /></div>
         <div className="org-switch">
           <div className="org-avatar">{initials}</div>
           <div className="stack" style={{ minWidth: 0 }}>
@@ -186,7 +187,7 @@ export function Shell({ active, crumbs, children }: { active: string; crumbs: Re
             </div>
             <div className="hint" style={{ marginTop: 6 }}>{snap ? 'Ledger ' + snap.latestLedger.toLocaleString() : ''}</div>
           </div>
-          <div className="built-on">Built on <img src="/brand/stellar-logo-black.svg" alt="Stellar" style={{ height: 13 }} /></div>
+          <div className="built-on">Built on <img src={asset('brand/stellar-logo-black.svg')} alt="Stellar" style={{ height: 13 }} /></div>
         </div>
       </aside>
       <div className="main">

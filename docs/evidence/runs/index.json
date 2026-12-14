@@ -1,0 +1,10 @@
+[
+  {
+    "at": "2026-12-14T20:09:37.727Z",
+    "file": "day12-hosted.json",
+    "key": "hosted",
+    "run": "runs/day12-hosted.hosted.2026-12-14T20-09-37-727Z.json",
+    "result": "PASS",
+    "commit": "512d9aa"
+  }
+]

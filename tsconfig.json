@@ -22,6 +22,7 @@
     "packages/*/src/**/*.ts",
     "packages/*/test/**/*.ts",
     "scripts/**/*.ts",
-    "apps/keeper/**/*.ts"
+    "apps/keeper/**/*.ts",
+    "apps/cli/**/*.ts"
   ]
 }

@@ -4,6 +4,7 @@ import './styles/components.css';
 import './styles/app.css';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BASE } from './lib/live.ts';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, OrgDataProvider, useApp } from './state.tsx';
 import { Loading } from './ui.tsx';
@@ -36,7 +37,7 @@ function Home() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={BASE || undefined}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/connect" element={<Connect />} />

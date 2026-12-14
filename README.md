@@ -9,6 +9,13 @@ losing the main key (or one day having it broken) is recoverable without a custo
 > Built for **Stellar Hacks: Full Orbit** (DoraHacks). Testnet only, unaudited. Every number and link below comes from a real
 > testnet transaction; nothing is seeded or mocked.
 
+**Try it live (testnet, no install):** [dashboard](https://xclusivkhodes.github.io/doorbell/) → **Just looking? Explore the live vault** · [pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6)
+(sub-account 4; pay from a throwaway testnet key) · [hosted keeper runs](https://github.com/Xclusivkhodes/doorbell/actions/workflows/keeper.yml) (every 5 minutes; GitHub can delay scheduled runs).
+
+**What's new compared with existing tools:** memos and muxed `M…`/`W…` addresses only *label* a payment, and with a pooled account
+"you can no longer rely on the Stellar ledger to accumulate value, handle errors and atomicity" ([Stellar docs](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)). Doorbell
+keeps each customer's balance, rules and spending policy **on-chain behind their `W…` address** and runs the rules when money lands.
+
 ## Provenance
 The idea and technical design were researched before the hackathon opened (reading Stellar docs and running throwaway
 experiments). **None of that research code is in this repository. All code here was written during the submission
@@ -23,6 +30,34 @@ share, hold a deposit until a date. Today that's memos people forget (and contra
 Protocol 30's W-addresses solve the first half: one contract plus a `u64` id is a unique address per customer, for free. But a
 W-address only *tags* a payment; no code runs when money arrives. **Doorbell is the second half:** each W-address belongs to a
 sub-account with on-chain rules and a spending policy, enforced by the contract, with every balance provable on-chain.
+
+## Where it fits: three scenarios
+Each scenario compares the three ways to give customers their own deposit address on Stellar. The reserve and fee numbers come from the
+Stellar docs ([lumens and reserves](https://developers.stellar.org/docs/learn/fundamentals/lumens), [fees](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering), [pooled accounts, muxed accounts and memos](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)); Doorbell's own
+numbers come from real testnet txs in [day12-hosted.json](docs/evidence/day12-hosted.json) and [day9-keeper.json](docs/evidence/day9-keeper.json).
+
+| Per customer | One Stellar account each | Pooled account + memo | Doorbell (pooled vault + `W…` sub-account) |
+|---|---|---|---|
+| Locked reserve | Minimum balance of 2 base reserves = **1 XLM**, plus **0.5 XLM** per trustline, so **1.5 XLM** to receive USDC. A sponsor can carry it, but someone locks it. | None: "no base reserves are needed for each account" | None: a `W…` address is not a ledger account ("muxed accounts do not exist on the ledger") |
+| Setup cost | A create-account tx (network minimum fee 100 stroops per operation) plus the reserve above | None (pick a memo id) | One `register_sub` call: **0.060–0.109 XLM** in fees, measured on 4 real registrations (a fee, not a refundable reserve; the entry's TTL is extended by the keeper's upkeep) |
+| Ongoing cost | Normal tx fees | Normal tx fees | Keeper fees: **0.2875666 XLM** in total for the 36-minute soak's 72 real payments (52 keeper txs) |
+| Who knows each balance | The ledger | Only your off-chain database | The vault contract, on-chain, per sub-account and token |
+| Mis-tagged payment | Can't happen (separate addresses) | Missing or wrong memo lands in the pool unattributed; the docs call copy-pasting memo ids "error-prone" | Unknown sub id goes to the house account (id 0), dust is skipped, uncreditable payments are quarantined, all on-chain ([day3-e2e.json](docs/evidence/day3-e2e.json), [day9-keeper.json](docs/evidence/day9-keeper.json)) |
+| Rules on arrival | Off-chain code | Off-chain code | On-chain rules (split, multi-beneficiary, time lock, sweep) and a spending policy |
+
+**Reconciliation error rates:** we found no public source that measures memo-related reconciliation errors, so we don't quote a
+rate. The table shows what each design does with a mis-tagged payment instead. At scale the reserve gap is simple arithmetic from the
+docs: 1,000 USDC-receiving customers on their own accounts lock 1,000 × 1.5 = 1,500 XLM in reserves; on memos or Doorbell, none.
+
+1. **Contractor payroll platform.** Clients pay each contractor's `W…` address. A rule moves 20% into the contractor's tax-savings
+   sub-account, and a spending policy caps withdrawals. With memos, every client has to type the right memo and the split runs
+   off-chain; with an account per contractor, each one locks 1.5 XLM to hold USDC.
+2. **Freelancer or invoicing studio.** One sub-account per client or project. A multi-beneficiary rule pays each collaborator their share
+   as the payment lands, and a time lock holds a deposit until the delivery date. A payment to an unknown or closed id lands in the
+   house account for review instead of disappearing into the pool.
+3. **Remittance app.** Each recipient gets a `W…` address. A sweep rule moves anything over a threshold to the operator's treasury, and
+   the recipient withdraws within a per-transaction cap. Limit: classic wallets can't pay a `W…` address (a protocol rule), so senders
+   use the app, `/pay`, the CLI, or an atomic `deposit` call.
 
 ## Protocol 30, concretely
 | Feature | Where it's used | Proof on testnet |
@@ -61,7 +96,21 @@ The current app deployment ([deployment.json](docs/evidence/deployment.json)) fr
 | Circle USDC SAC (allow-listed) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | testnet USDC |
 
 Sub-account 4 ("Soak shop": 20% to savings, 5% beneficiary, 30% locked for a day, sweep over 300 XLM) took the 36-minute soak.
-Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAAASVP6`.
+Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6`.
+
+**Hosted dashboard:** [https://xclusivkhodes.github.io/doorbell/](https://xclusivkhodes.github.io/doorbell/) (GitHub Pages, built by [`pages.yml`](.github/workflows/pages.yml) from `main`). On the Connect page,
+**Just looking? Explore the live vault** makes a Friendbot-funded throwaway testnet key in your browser and opens the vault above
+(you can read everything; changes need its guardian). **Organisations → Open the live vault** does the same once connected. [Pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6) with a throwaway testnet key
+created on the page (Friendbot-funded); `/pay` deep links work through the SPA fallback.
+
+**Hosted keeper:** [`keeper.yml`](.github/workflows/keeper.yml) runs one stateless pass every 5 minutes with a dedicated testnet keeper key
+(repo secret `DOORBELL_KEEPER_SECRET`, added with `npm run ops:ci-keeper`, never committed), and the TTL upkeep every 6 hours and on manual
+runs. Run [`49380179073`](https://github.com/Xclusivkhodes/doorbell/actions/runs/49380179073) credited a real CLI payment
+([`cd40dbb3…`](https://stellar.expert/explorer/testnet/tx/cd40dbb33fab775659799b71d085d45df16ed7fdb5ad8deaf5a2aec41379b569) →
+[`d7d891ba…`](https://stellar.expert/explorer/testnet/tx/d7d891ba07ee14dc88c6e3c8bc305c8f57d4d5268248916ea4af6fb9a164ad43)); run
+[`49380480237`](https://github.com/Xclusivkhodes/doorbell/actions/runs/49380480237) did the TTL upkeep. **GitHub can delay or skip
+scheduled runs under load**, so credits on plain transfers may take longer than 5 minutes. When you need a credit now, use **Run workflow** on
+[the keeper workflow](https://github.com/Xclusivkhodes/doorbell/actions/workflows/keeper.yml) or run `npm run keeper -- --once` locally. Funds are safe while no keeper runs. Atomic `deposit` (the default on `/pay`) needs no keeper.
 
 ## Verify in 5 minutes (judge path)
 **No install (1 min):** open any link above or in [the evidence table](#evidence). Each one is a real testnet transaction, including the ones
@@ -77,13 +126,20 @@ npm run e2e            # ~95 s: fresh vault; pay a W-address, keeper credits it,
                        #        dust skipped; replayed event, over-credit and non-keeper credit all rejected on-chain; books balance
 npm run web            # dashboard on http://127.0.0.1:5173 (Vite uses the next free port if 5173 is taken)
 ```
-Every command prints stellar.expert links for the transactions it sent. `gates` and `e2e` also rewrite `docs/evidence/day1-gates.json` and
-`day3-e2e.json` with *your* run, so `git diff` shows your own tx hashes.
+Every command prints stellar.expert links for the transactions it sent. Gates, e2e and ops scripts also record each run: a new timestamped file in `docs/evidence/runs/` plus a line in
+`docs/evidence/runs/index.json` (never overwritten), and the latest result per key in `docs/evidence/dayN-*.json`, so
+`git diff` shows your own tx hashes next to the earlier ones.
 
 **In the dashboard:** **Connect** → paste the `primary` secret from `.doorbell/keys.json` (it controls your guardian, so you act as admin), or
 create a throwaway key (view and pay only) → **Orgs** → **Open** → paste `vault.contractId` from `.doorbell/deployment.json`. Then:
 open a sub-account, set rules (the live preview matches the contract exactly), open its **/pay** link and pay it from a throwaway key, and run
 `npm run keeper` in another terminal to watch the rules fire. Or **Create** a fresh org from the browser (it generates and asks you to back up an ML-DSA seed).
+
+**CLI** (uses a Friendbot-funded throwaway key saved in `.doorbell/`, or `DOORBELL_PAYER_SECRET`):
+```bash
+npm run doorbell -- pay WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6 3            # plain SAC transfer to a W-address (add --atomic for deposit, --asset USDC|C…)
+npm run doorbell -- verify <tx-hash>      # decodes the payment or credit events; for a keeper-credited payment, finds the credit tx and shows the split
+```
 
 Optional, more live checks: `npm run e2e:1` (4 subs, XLM + DEX-bought USDC, withdraw and policy, claims), `npm run e2e:quarantine` (clawback drill),
 `npm run gate:g3` (credit() budget). Full test suite: `npm test` (needs Rust 1.91.1 from `rust-toolchain.toml`).
@@ -111,16 +167,18 @@ Optional, more live checks: `npm run e2e:1` (4 subs, XLM + DEX-bought USDC, with
 | USDC beneficiary without a trustline gets a claim and later claims it | [`d52a801b…`](https://stellar.expert/explorer/testnet/tx/d52a801bc24f79637567310e9feeb8b2f405f487a775723b0155aaa0b2847903) | [day4-day5](docs/gates/day4-day5.md) |
 | ML-DSA-65 recovery: valid, forged fails, primary cancels | [`6f9d63aa…`](https://stellar.expert/explorer/testnet/tx/6f9d63aad5235ce4981f15398caff4e7686c120dfb17b2b08de7bf5bc79d91ad) · [`35a3f87b…`](https://stellar.expert/explorer/testnet/tx/35a3f87be2616124fb66a6e4c0f8c94da41abd7398d2a552e6f9bb50b1325c42) · [`671efd60…`](https://stellar.expert/explorer/testnet/tx/671efd60bd19985b4727df05c3957a85a98b521eaf3d435bbb7b8e8569e8d16e) | [day1-gates.json](docs/evidence/day1-gates.json), [day4-day5](docs/gates/day4-day5.md) |
 | Clawed-back payment quarantined, the rest credited, admin release solvency-checked | [`1e6204ef…`](https://stellar.expert/explorer/testnet/tx/1e6204efb8872f7b03cde03592e346c50f1df21461da4ebd0fd612cb4c4a9956) · [`db782eb4…`](https://stellar.expert/explorer/testnet/tx/db782eb400a42dc054c96195f95d84f180e527d68521f92660244f4ff9c2173b) · [`8991b0ca…`](https://stellar.expert/explorer/testnet/tx/8991b0ca4338407d2f6cb742e2d60f697d2a5206871fc910fed56a2d9b154373) | [day9-day10](docs/gates/day9-day10.md) |
+| Hosted keeper (GitHub Actions) credits a real CLI payment; split balanced | [`cd40dbb3…`](https://stellar.expert/explorer/testnet/tx/cd40dbb33fab775659799b71d085d45df16ed7fdb5ad8deaf5a2aec41379b569) → [`d7d891ba…`](https://stellar.expert/explorer/testnet/tx/d7d891ba07ee14dc88c6e3c8bc305c8f57d4d5268248916ea4af6fb9a164ad43) | [day12-hosted.json](docs/evidence/day12-hosted.json) |
+| Hosted `/pay` page pays the live vault atomically | [`fb7c3f2b…`](https://stellar.expert/explorer/testnet/tx/fb7c3f2b92ff664773252fec0de50ffa42735c30e6dc39b3072c82a50bfe8ad6) | [day12-hosted.json](docs/evidence/day12-hosted.json) |
 | 36-min soak: 72 real payments, 71 as expected, p50 5 s, a mid-run restart | [day9-keeper.json](docs/evidence/day9-keeper.json) (`soak`) | [day9-day10](docs/gates/day9-day10.md) |
 | Per-tx budget: 4 rules, 10 deposits = 15.95 M instr, 11,760 B events; max payouts fit 4 per tx | [`36195e00…`](https://stellar.expert/explorer/testnet/tx/36195e008e0e896ed0d38d33bd259b92833a03094cec17f50d8ad717175c512f) · [`655860bf…`](https://stellar.expert/explorer/testnet/tx/655860bf1990c75538858e74136b89390369653d7886635aa13a9429fce51fcd) | [day9-g3.json](docs/evidence/day9-g3.json) |
 | Keeper adapts to the event limit (10 → 5 → 3) | [`7724e37d…`](https://stellar.expert/explorer/testnet/tx/7724e37d4bc144ad715cd8ae6464add68179a50c6980d76bc957975210c59467) · [`a0de13af…`](https://stellar.expert/explorer/testnet/tx/a0de13afce308d3a0056c51b5786f31402ae8ac6e32c8040eeef9b4308acda0f) | [ADR 0004](docs/adr/0004-keeper-batch-sizing.md) |
 
-All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md).
+All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md) · [day 12 hosted + dry run](docs/gates/day12-hosted-dry-run.md).
 Raw JSON: [`docs/evidence/`](docs/evidence/).
 
 ## Code quality
 - **Tests:** 41 vault tests and 19 guardian tests (Rust, including proptests for conservation: `to_subs + paid_out + claims + locked + kept = amount`),
-  and 81 TypeScript tests (SDK, keeper engine, event decoders on captured testnet events, dashboard validation).
+  and 89 TypeScript tests (SDK, keeper engine, event decoders on captured testnet events, CLI explain/parse helpers, dashboard validation, evidence history).
 - **Golden vectors:** the contract's own rule engine and validator produce `contracts/vault/golden/*.json`. The SDK preview and the dashboard's checks replay them, and CI fails if they drift.
 - **CI** (`.github/workflows/ci.yml`): fmt, clippy `-D warnings`, cargo tests, strict `tsc`, TS tests, golden drift check.
 - Checked maths with `overflow-checks = true`; every outbound token call is isolated. Security self-review: [docs/security.md](docs/security.md).
@@ -128,7 +186,7 @@ Raw JSON: [`docs/evidence/`](docs/evidence/).
 ## Limits and accepted risks
 - **Testnet only, unaudited.** Keys in `.doorbell/` are throwaway testnet keys (gitignored).
 - **Classic wallets can't pay a W-address** (a protocol rule: W works only as a contract-call argument). Use `/pay`, the CLI or a contract.
-- **Keeper liveness:** rules on plain transfers run only while some keeper runs. Funds are safe meanwhile. The keeper is trusted to attribute clawbacks and can quarantine, but it can't move money.
+- **Keeper liveness:** rules on plain transfers run only while some keeper runs. The hosted keeper is a GitHub cron, which GitHub can delay or skip. Funds are safe meanwhile. The keeper is trusted to attribute clawbacks and can quarantine, but it can't move money.
 - **Clawback after credit:** if an issuer claws back a payment that was already credited, the vault is short for that token (negative slack, shown on the dashboard), and the fix is an admin top-up. This happened once in the soak and is still visible on the setup vault (80 DBS, a throwaway test asset).
 - **Only the guardian's authorization is post-quantum;** transaction sources are Ed25519.
 - An issuer `mint` straight to a W-address emits `mint`, not `transfer`. The keeper ignores it, and it stays as slack.

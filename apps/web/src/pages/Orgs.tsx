@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LIVE_VAULT, asset } from '../lib/live.ts';
 import { useNavigate } from 'react-router-dom';
 import { StrKey } from '@stellar/stellar-sdk';
 import { Building2, Download, Plus, ShieldCheck, Trash2 } from 'lucide-react';
@@ -43,7 +44,7 @@ export default function Orgs() {
 
   return (
     <div className="pay" style={{ minHeight: '100vh' }}>
-      <header className="ph"><img src="/brand/logo-wordmark.svg" alt="Doorbell" /><span className="faint">/ organisations</span><span className="spacer" style={{ flex: 1 }} /><span className="net-pill"><span className="dot" />Stellar testnet</span>
+      <header className="ph"><img src={asset('brand/logo-wordmark.svg')} alt="Doorbell" /><span className="faint">/ organisations</span><span className="spacer" style={{ flex: 1 }} /><span className="net-pill"><span className="dot" />Stellar testnet</span>
         {s ? <span className="wallet-chip" onClick={() => nav('/connect')}><span className="mono" style={{ fontSize: 12 }}>{s.address.slice(0, 5)}…{s.address.slice(-4)}</span></span> : <button className="btn btn-secondary btn-sm" onClick={() => nav('/connect')}>Connect</button>}
       </header>
       <div style={{ maxWidth: 1080, width: '100%', margin: '0 auto', padding: '8px 32px 48px' }}>
@@ -100,6 +101,16 @@ export default function Orgs() {
           <div className="card" style={{ alignSelf: 'start' }}>
             <div className="card-head"><Building2 {...I} /><h3>Open an existing vault</h3></div>
             <div className="card-pad gap4">
+              {LIVE_VAULT && (
+                <div className="gap4" style={{ paddingBottom: 10, borderBottom: '1px solid var(--line, #e5e5e5)' }}>
+                  <button className="btn btn-primary" onClick={async () => {
+                    setOpenErr(undefined);
+                    try { const live = LIVE_VAULT!; await readConfig(live.vaultId); app.addOrg(live); nav('/overview'); } catch (e) { setOpenErr('Could not read the live vault (' + String((e as Error).message).slice(0, 120) + ')'); }
+                  }}>Open the live vault</button>
+                  <span className="hint mono" style={{ fontSize: 11 }}>{LIVE_VAULT.vaultId}</span>
+                  <span className="hint">The project's own setup vault on testnet: real payments, real keeper credits. Reading it needs no permission; changes need its guardian.</span>
+                </div>
+              )}
               <label className="field"><span className="label">Vault contract id</span><input className="input mono" style={{ fontSize: 12 }} value={openId} onChange={(e) => setOpenId(e.target.value.trim())} placeholder="C…" /></label>
               <label className="field"><span className="label">Name</span><input className="input" value={openName} onChange={(e) => setOpenName(e.target.value)} placeholder="Shown in this browser only" /></label>
               <button className="btn btn-secondary" disabled={!StrKey.isValidContract(openId) || !openName.trim()} onClick={async () => {

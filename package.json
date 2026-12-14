@@ -20,7 +20,7 @@
     "check:testnet": "tsx scripts/check-testnet.ts",
     "gates": "npm run setup && npm run gate:g1 && npm run gate:g2 && npm run check:testnet",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
-    "test:ts": "tsx --test packages/*/test/*.test.ts apps/web/test/*.test.ts",
+    "test:ts": "tsx --test packages/*/test/*.test.ts apps/web/test/*.test.ts scripts/test/*.test.ts",
     "test:contracts": "cargo test --workspace",
     "test:golden": "cargo test -p doorbell-vault golden && tsx --test packages/sdk/test/preview.test.ts apps/web/test/validate.test.ts",
     "test": "npm run test:contracts && npm run typecheck && npm run test:ts",
@@ -31,7 +31,9 @@
     "e2e:1": "tsx scripts/e2e/e2e1-live.ts",
     "e2e:quarantine": "tsx scripts/e2e/quarantine-live.ts",
     "soak": "tsx scripts/soak/trickle.ts",
+    "doorbell": "tsx apps/cli/main.ts",
     "ops:quarantine": "tsx scripts/ops/quarantine.ts",
+    "ops:ci-keeper": "tsx scripts/ops/add-ci-keeper.ts",
     "web": "npm run dev -w @doorbell/web"
   },
   "devDependencies": {

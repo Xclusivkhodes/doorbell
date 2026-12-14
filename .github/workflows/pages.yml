@@ -1,0 +1,49 @@
+# Builds apps/web and publishes it to GitHub Pages at /doorbell/.
+# The live vault offered on the Orgs page comes from docs/evidence/deployment.json,
+# so a redeploy only needs that file updated.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - name: Build (base /doorbell/, live vault from docs/evidence/deployment.json)
+        run: |
+          export VITE_LIVE_VAULT_ID=$(jq -r .vault.contractId docs/evidence/deployment.json)
+          export VITE_LIVE_VAULT_LEDGER=$(jq -r .vault.deployLedger docs/evidence/deployment.json)
+          npm run build -w @doorbell/web
+        env:
+          DOORBELL_BASE: /doorbell/
+          VITE_KEEPER_WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/keeper.yml
+      - name: SPA fallback for deep links (/pay/W…, /subs/…)
+        run: |
+          cp apps/web/dist/index.html apps/web/dist/404.html
+          touch apps/web/dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
