@@ -31,7 +31,6 @@
     "e2e:1": "tsx scripts/e2e/e2e1-live.ts",
     "e2e:quarantine": "tsx scripts/e2e/quarantine-live.ts",
     "soak": "tsx scripts/soak/trickle.ts",
-    "fixtures:capture": "tsx scripts/capture-fixtures.ts",
     "web": "npm run dev -w @doorbell/web"
   },
   "devDependencies": {

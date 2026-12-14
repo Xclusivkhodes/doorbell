@@ -29,13 +29,17 @@ npm run setup             # idempotent: Friendbot-funds keys in .doorbell/, uplo
 npm run redeploy          # new contract addresses (after a testnet reset or to start clean)
 npm run gates             # setup + G1 + G2 + check:testnet; appends results to docs/evidence/day1-gates.json
 npm run check:testnet     # Friendbot, Circle USDC + trustline, RPC getEvents, queryEvents absence
-npm run gate:g3           # credit() budget on a fresh vault (G3_SIZES=13,14 to probe the limit)
+npm run gate:g3           # credit() budget on a fresh vault (G3_SIZES=13,14 to probe the limit; G3_SCENARIO=maxpayout; G3_KEEPER_N=10 runs the real Keeper)
+npm run e2e:quarantine    # live clawback drill on the setup vault (uses one token slot per run: MAX_TOKENS is 8)
+npm run soak -- --minutes 35   # live soak; run npm run keeper alongside; writes docs/evidence/day9-keeper.json
+npm run test:golden       # golden vectors (cargo) + TS replays; CI fails if contracts/vault/golden/ is stale
 npm run e2e               # live vault e2e on a fresh vault (keeper + atomic + on-chain rejections)
 npm run e2e:1             # live E2E #1 (several subs, XLM + USDC, keeper engine + CLI, withdraw/policy, house, claims); rewrites fixtures
 npx tsx scripts/gates/d5-guardian-live.ts   # guardian checks on a throwaway guardian (recovery flow end to end)
 npx tsx scripts/gen-guardian-vectors.ts     # regenerate the ML-DSA test vectors (random seed, discarded)
 npm run web               # dashboard on http://127.0.0.1:5173 (build: npm run build -w @doorbell/web)
-npm run keeper            # keeper daemon (DOORBELL_KEEPER_SECRET / DOORBELL_VAULT_ID / DOORBELL_FLOOR_LEDGER override .doorbell/)
+npm run keeper            # keeper daemon (DOORBELL_KEEPER_SECRET / DOORBELL_VAULT_ID / DOORBELL_FLOOR_LEDGER override .doorbell/;
+                          # DOORBELL_TTL_INTERVAL_MS, default 6 h, 0 = off; --ttl runs one TTL upkeep)
 npm test                  # cargo test + tsc --strict + node:test unit tests
 npm run lint:contracts    # cargo fmt --check + clippy -D warnings
 ```
@@ -53,7 +57,9 @@ Environment overrides: `DOORBELL_RPC_URL`, `DOORBELL_STATE_DIR` (default `.doorb
 - TypeScript: `strict`, no `any` in public APIs. The SDK uses the v17 XDR API (`.type` discriminants, properties).
 
 ## Vault notes
-- Event budget is the binding per-tx limit (16 KiB on testnet). Worst case today is 1,176 B per credited deposit, so the **keeper batches 10**.
+- Event budget is the binding per-tx limit (16 KiB on testnet), and **simulation does not enforce it**. 4 rules cost 1,176 B per
+  credited deposit (13 fit); the maximum payouts (16 SAC transfers) cost 3,408 B (only 4 fit). The keeper starts at 10 and halves the
+  batch on an on-chain `ResourceLimitExceeded`.
   Keep events compact: one `credited` summary per deposit, `moved` only for internal moves. Don't add per-rule events.
 - `MAX_ROUTES` (16 payout/move legs per deposit) keeps any single deposit creditable. Re-measure with `npm run gate:g3` after touching the credit path.
 - A keeper credits only SAC `transfer` events whose data has a **u64** `to_muxed_id` and whose `to` is the vault. Event ids pack as `(toid << 32) | index`.
@@ -61,6 +67,10 @@ Environment overrides: `DOORBELL_RPC_URL`, `DOORBELL_STATE_DIR` (default `.doorb
 - Zero-amount and dust events are skipped (cursor advances), never fatal: one bad event must not stall the queue.
 - The keeper is stateless: scan from `max(deploy ledger, ledger of cursor, RPC oldest ledger)`; a Replay means another keeper won.
 - `withdraw` checks policy before balance; `set_policy` on owner-controlled subs needs the admin too unless `policy_tightens`.
+- A payment `credit()` rejects on its own (clawback → #6, token removed → #3, host trap → 0) is **quarantined**, never retried forever.
+  Never quarantine on NotKeeper / Paused / Replay / BadBatch or RPC errors. Reason 100 = clawed back (keeper attribution from SAC
+  `clawback` events). Release is admin-only and solvency-checked.
+- Every persistent key a sub uses must be bumped by `extend_ttl`. If you add one, add it there and to `extend_ttl_keeps_idle_entries_alive`.
 - Forced on-chain failures need a positive control: the same hand-built tx path must succeed for an allowed call.
 
 ## Guardian auth cheat-sheet
