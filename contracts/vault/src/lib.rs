@@ -27,13 +27,16 @@ mod types;
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_hardening;
 
 pub use error::Error;
 pub use types::*;
 
 use events::{
-    Claimed, Credited, DustSkipped, Frozen, HouseAssigned, PolicySet, RulesSet, SlackClaimed,
-    SubRegistered, TokenAllowed, Unattributed, Withdrawn,
+    Claimed, Credited, DustSkipped, Frozen, HouseAssigned, PolicySet, QuarantineDropped,
+    QuarantineReleased, Quarantined, RulesSet, SlackClaimed, SubRegistered, TokenAllowed,
+    Unattributed, Withdrawn,
 };
 use storage::Key;
 
@@ -382,6 +385,128 @@ impl Vault {
         Ok(credited)
     }
 
+    /// Keeper path, escape hatch: move the cursor past one payment that
+    /// `credit` cannot process, so it cannot stall every payment behind it.
+    /// Example: a USDC payment clawed back by the issuer before it was
+    /// credited (the vault no longer holds it, so `credit` is `Insolvent`).
+    /// Nothing is credited and no tokens move; the payment is parked for the
+    /// admin (`release_quarantined` / `drop_quarantined`). `reason` is the
+    /// vault error code `credit` returned for this deposit alone (0 = host error).
+    pub fn quarantine(
+        env: Env,
+        keeper: Address,
+        deposit: Deposit,
+        reason: u32,
+    ) -> Result<(), Error> {
+        keeper.require_auth();
+        if !storage::keepers(&env).contains(&keeper) {
+            return Err(Error::NotKeeper);
+        }
+        not_paused(&env)?;
+        if deposit.event_id <= storage::cursor(&env) {
+            return Err(Error::Replay);
+        }
+        storage::set_quarantine(
+            &env,
+            deposit.event_id,
+            &QuarantineEntry {
+                token: deposit.token.clone(),
+                sub_id: deposit.sub_id,
+                amount: deposit.amount,
+                reason,
+            },
+        );
+        env.storage()
+            .instance()
+            .set(&Key::Cursor, &deposit.event_id);
+        Quarantined {
+            sub_id: deposit.sub_id,
+            event_id: deposit.event_id,
+            token: deposit.token,
+            amount: deposit.amount,
+            reason,
+        }
+        .publish(&env);
+        storage::bump_instance(&env);
+        Ok(())
+    }
+
+    /// Credit a quarantined payment after all, up to the amount the keeper
+    /// reported (the admin may pass less, e.g. what is left after a partial
+    /// clawback). Solvency-checked; runs the sub-account's rules (unknown id: house).
+    pub fn release_quarantined(env: Env, event_id: u128, amount: i128) -> Result<(), Error> {
+        require_admin(&env);
+        let q = storage::quarantine(&env, event_id).ok_or(Error::NotQuarantined)?;
+        if amount <= 0 || amount > q.amount {
+            return Err(Error::InvalidAmount);
+        }
+        storage::min_credit(&env, &q.token)?;
+        let owed = storage::liab(&env, &q.token)
+            .checked_add(amount)
+            .ok_or(Error::Overflow)?;
+        if owed > vault_balance(&env, &q.token) {
+            return Err(Error::Insolvent);
+        }
+        storage::remove_quarantine(&env, event_id);
+        credit_one(
+            &env,
+            &Deposit {
+                event_id,
+                token: q.token.clone(),
+                sub_id: q.sub_id,
+                amount,
+            },
+        )?;
+        QuarantineReleased {
+            sub_id: q.sub_id,
+            event_id,
+            token: q.token,
+            amount,
+        }
+        .publish(&env);
+        storage::bump_instance(&env);
+        Ok(())
+    }
+
+    /// Forget a quarantined payment. Any of it the vault still holds stays as slack.
+    pub fn drop_quarantined(env: Env, event_id: u128) -> Result<(), Error> {
+        require_admin(&env);
+        storage::quarantine(&env, event_id).ok_or(Error::NotQuarantined)?;
+        storage::remove_quarantine(&env, event_id);
+        QuarantineDropped { event_id }.publish(&env);
+        Ok(())
+    }
+
+    // ---------------- upkeep ----------------
+
+    /// Permissionless TTL upkeep: extends the instance (and code), every
+    /// token's liabilities, and for each listed sub-account its record,
+    /// balances and spend windows, so idle accounts never get archived.
+    /// Returns how many persistent entries were extended.
+    pub fn extend_ttl(env: Env, sub_ids: Vec<u64>) -> Result<u32, Error> {
+        if sub_ids.len() > MAX_BATCH {
+            return Err(Error::BadBatch);
+        }
+        storage::bump_instance(&env);
+        let tokens = storage::tokens(&env).keys();
+        let mut n = 0u32;
+        for t in tokens.iter() {
+            n += storage::bump_if_present(&env, &Key::Liab(t.clone())) as u32;
+            n += storage::bump_if_present(&env, &Key::Bal(HOUSE, t.clone())) as u32;
+        }
+        for id in sub_ids.iter() {
+            if id == HOUSE || !storage::bump_if_present(&env, &Key::Sub(id)) {
+                continue;
+            }
+            n += 1;
+            for t in tokens.iter() {
+                n += storage::bump_if_present(&env, &Key::Bal(id, t.clone())) as u32;
+                n += storage::bump_if_present(&env, &Key::Spent(id, t.clone())) as u32;
+            }
+        }
+        Ok(n)
+    }
+
     // ---------------- money out ----------------
 
     /// The owner takes money out of a sub-account's free (unlocked) balance,
@@ -509,6 +634,10 @@ impl Vault {
     /// Tokens held but owed to nobody.
     pub fn slack(env: Env, token: Address) -> i128 {
         vault_balance(&env, &token) - storage::liab(&env, &token)
+    }
+
+    pub fn quarantined(env: Env, event_id: u128) -> Option<QuarantineEntry> {
+        storage::quarantine(&env, event_id)
     }
 
     pub fn claimable(env: Env, to: Address, token: Address) -> i128 {

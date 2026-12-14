@@ -138,3 +138,16 @@ pub struct Config {
     pub paused: bool,
     pub tokens: Vec<Address>,
 }
+
+/// A payment the keeper moved the cursor past without crediting it (see
+/// `Vault::quarantine`). Nothing was credited; the admin releases or drops it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct QuarantineEntry {
+    pub token: Address,
+    pub sub_id: u64,
+    /// The amount the keeper reported (from the SAC `transfer` event).
+    pub amount: i128,
+    /// The vault error code `credit` failed with (0 = a host error, such as a trap).
+    pub reason: u32,
+}

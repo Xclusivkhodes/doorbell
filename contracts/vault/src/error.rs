@@ -44,4 +44,6 @@ pub enum Error {
     DestNotAllowed = 29,
     /// Not enough free (unlocked) balance.
     InsufficientFunds = 30,
+    /// No quarantined payment with this event id.
+    NotQuarantined = 31,
 }

@@ -1,7 +1,7 @@
 use soroban_sdk::{contracttype, Address, Env, Map, Vec};
 
 use crate::error::Error;
-use crate::types::{Balance, SpendWindow, SubAccount};
+use crate::types::{Balance, QuarantineEntry, SpendWindow, SubAccount};
 
 pub const DAY_IN_LEDGERS: u32 = 17_280;
 pub const BUMP: u32 = 30 * DAY_IN_LEDGERS;
@@ -25,6 +25,8 @@ pub enum Key {
     Liab(Address),
     /// SpendWindow per (sub, token)
     Spent(u64, Address),
+    /// QuarantineEntry per RPC event id
+    Quarantine(u128),
 }
 
 pub fn bump_instance(env: &Env) {
@@ -33,6 +35,16 @@ pub fn bump_instance(env: &Env) {
 
 fn bump(env: &Env, key: &Key) {
     env.storage().persistent().extend_ttl(key, THRESHOLD, BUMP);
+}
+
+/// Extends a persistent entry's TTL if it exists. Returns whether it did.
+pub fn bump_if_present(env: &Env, key: &Key) -> bool {
+    if env.storage().persistent().has(key) {
+        bump(env, key);
+        true
+    } else {
+        false
+    }
 }
 
 pub fn admin(env: &Env) -> Address {
@@ -150,4 +162,20 @@ pub fn set_spent(env: &Env, id: u64, token: &Address, w: &SpendWindow) {
     let key = Key::Spent(id, token.clone());
     env.storage().persistent().set(&key, w);
     bump(env, &key);
+}
+
+pub fn quarantine(env: &Env, event_id: u128) -> Option<QuarantineEntry> {
+    env.storage().persistent().get(&Key::Quarantine(event_id))
+}
+
+pub fn set_quarantine(env: &Env, event_id: u128, q: &QuarantineEntry) {
+    let key = Key::Quarantine(event_id);
+    env.storage().persistent().set(&key, q);
+    bump(env, &key);
+}
+
+pub fn remove_quarantine(env: &Env, event_id: u128) {
+    env.storage()
+        .persistent()
+        .remove(&Key::Quarantine(event_id));
 }

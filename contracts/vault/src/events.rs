@@ -146,3 +146,34 @@ pub struct HouseAssigned {
     pub token: Address,
     pub amount: i128,
 }
+
+/// The keeper moved the cursor past a payment `credit` could not process
+/// (e.g. clawed back before it was credited). Nothing was credited.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Quarantined {
+    #[topic]
+    pub sub_id: u64,
+    pub event_id: u128,
+    pub token: Address,
+    pub amount: i128,
+    pub reason: u32,
+}
+
+/// The admin credited a quarantined payment (possibly a smaller, corrected amount).
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct QuarantineReleased {
+    #[topic]
+    pub sub_id: u64,
+    pub event_id: u128,
+    pub token: Address,
+    pub amount: i128,
+}
+
+/// The admin dropped a quarantined payment. Whatever of it the vault still holds is slack.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct QuarantineDropped {
+    pub event_id: u128,
+}
