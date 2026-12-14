@@ -54,9 +54,31 @@ jobs:
       - run: npm run test:ts
       - run: npm run build -w @doorbell/web
 
+  # Cross-language check: the contract regenerates its golden vectors (rule
+  # engine preview + validation) and they must equal the committed files; then
+  # the TypeScript preview and the dashboard's validation mirrors replay them.
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - name: Contract output equals committed golden vectors
+        run: cargo test -p doorbell-vault golden
+      - name: Golden files unchanged
+        run: git diff --exit-code contracts/vault/golden/
+      - name: TS preview + web validation mirrors replay the vectors
+        run: npx tsx --test packages/sdk/test/preview.test.ts apps/web/test/validate.test.ts
+
   testnet-gates:
     if: github.event_name == 'workflow_dispatch' && inputs.testnet
-    needs: [contracts, typescript]
+    needs: [contracts, typescript, golden]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
