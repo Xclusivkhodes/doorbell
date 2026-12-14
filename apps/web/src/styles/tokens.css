@@ -1,0 +1,130 @@
+/* Doorbell design tokens v1.0
+   Source of truth for color, type, spacing, radius, shadow and motion.
+   All UI components reference these custom properties only. */
+
+@font-face { font-family: "Familjen Grotesk"; src: url("/fonts/FamiljenGrotesk-VariableFont_wght.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/InstrumentSans-Variable.ttf") format("truetype"); font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+
+:root {
+  /* ---- Brand: Porch Ink (primary) ---- */
+  --ink-950: #0A1428;
+  --ink-900: #0F1E3D;
+  --ink-800: #152A52;
+  --ink-700: #1B3566;  /* primary */
+  --ink-600: #26468A;
+  --ink-500: #3A5DA8;
+  --ink-400: #6A86C4;
+  --ink-300: #9FB2DB;
+  --ink-200: #CBD6EE;
+  --ink-100: #E4EAF6;
+  --ink-50:  #F2F5FB;
+
+  /* ---- Brand accent: Bell Brass (logo dot + rare highlights, never for text on light) ---- */
+  --brass-600: #A9761A;
+  --brass-500: #D29A2E;
+  --brass-100: #F7EBD0;
+
+  /* ---- Neutrals: Paper & Graphite (warm-leaning) ---- */
+  --paper-0:   #FFFFFF;
+  --paper-50:  #FBFAF7;
+  --paper-100: #F6F5F2;
+  --paper-200: #EEECE7;
+  --line-200:  #E6E3DD;
+  --line-300:  #D6D2CA;
+  --graphite-400: #9A9EA6;
+  --graphite-500: #6A6F79;
+  --graphite-600: #4F545E;
+  --graphite-800: #2A2E35;
+  --graphite-900: #16181D;
+
+  /* ---- Semantic ---- */
+  --success-700: #146B42;  --success-600: #1A7F4F; --success-100: #E3F3EA; --success-200: #BFE3CD;
+  --warning-700: #9A4208;  --warning-600: #B9560F; --warning-100: #FDEFE3; --warning-200: #F8D3B3;
+  --danger-700:  #A61F14;  --danger-600:  #C1291B; --danger-100:  #FCEAE8; --danger-200:  #F4C3BD;
+  --info-700:    #0D5A80;  --info-600:    #106E9C; --info-100:    #E4F1F8; --info-200:    #B9DBEC;
+
+  /* ---- Role aliases (use these in components) ---- */
+  --bg-canvas: var(--paper-100);
+  --bg-surface: var(--paper-0);
+  --bg-subtle: var(--paper-50);
+  --bg-sunken: var(--paper-200);
+  --bg-inverse: var(--ink-900);
+  --border-default: var(--line-200);
+  --border-strong: var(--line-300);
+  --border-focus: var(--ink-500);
+  --text-primary: var(--graphite-900);
+  --text-secondary: var(--graphite-600);
+  --text-tertiary: var(--graphite-500);
+  --text-disabled: var(--graphite-400);
+  --text-inverse: var(--paper-50);
+  --text-link: var(--ink-600);
+  --action-primary: var(--ink-700);
+  --action-primary-hover: var(--ink-800);
+  --action-primary-text: var(--paper-0);
+
+  /* Rule colors (split visualisations; each passes 3:1 against white as a graphic) */
+  --rule-savings: #1A7F4F;
+  --rule-split-a: #1B3566;
+  --rule-split-b: #3A5DA8;
+  --rule-split-c: #6A86C4;
+  --rule-lock: #106E9C;
+  --rule-sweep: #A9761A;
+  --rule-remain: #858A93;
+
+  /* ---- Type ---- */
+  --font-display: "Familjen Grotesk", "Instrument Sans", ui-sans-serif, sans-serif;
+  --font-ui: "Instrument Sans", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-xs: 12px;   --leading-xs: 16px;
+  --text-sm: 13px;   --leading-sm: 18px;
+  --text-base: 14px; --leading-base: 20px;
+  --text-md: 16px;   --leading-md: 24px;
+  --text-lg: 18px;   --leading-lg: 26px;
+  --text-xl: 22px;   --leading-xl: 28px;
+  --text-2xl: 28px;  --leading-2xl: 34px;
+  --text-3xl: 36px;  --leading-3xl: 42px;
+  --text-4xl: 48px;  --leading-4xl: 52px;
+  --text-5xl: 64px;  --leading-5xl: 66px;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700;
+  --tracking-display: -0.02em;
+  --tracking-tight: -0.01em;
+
+  /* ---- Spacing (4px base) ---- */
+  --space-0: 0; --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px; --space-20: 80px;
+
+  /* ---- Radius: one scale, everything rounded ---- */
+  --radius-xs: 4px;    /* inline chips, kbd, progress tracks */
+  --radius-sm: 8px;    /* buttons, inputs, menu items, badges */
+  --radius-md: 12px;   /* cards, panels, tables */
+  --radius-lg: 16px;   /* page-level hero cards, sheets, modals */
+  --radius-full: 999px;/* status dots, avatars, toggles only */
+
+  /* ---- Elevation ---- */
+  --shadow-xs: 0 1px 2px rgba(15, 30, 61, 0.06);
+  --shadow-sm: 0 1px 2px rgba(15, 30, 61, 0.06), 0 2px 6px rgba(15, 30, 61, 0.05);
+  --shadow-md: 0 2px 4px rgba(15, 30, 61, 0.06), 0 8px 24px rgba(15, 30, 61, 0.08);
+  --shadow-lg: 0 4px 8px rgba(15, 30, 61, 0.06), 0 20px 48px rgba(15, 30, 61, 0.14);
+  --ring-focus: 0 0 0 3px rgba(58, 93, 168, 0.35);
+
+  /* ---- Motion ---- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---- Layout ---- */
+  --sidebar-width: 248px;
+  --topbar-height: 60px;
+  --content-max: 1160px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; }
+}
