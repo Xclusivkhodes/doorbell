@@ -13,6 +13,8 @@ import {
   wAddress,
   type Deposit,
   type Rule,
+  type Controller,
+  type SpendPolicy,
   type TxResult,
 } from '@doorbell/sdk';
 import { asAdmin, ensureToken, ensureVault, vaultCall, vaultView } from './vault-admin.ts';
@@ -39,10 +41,21 @@ export function must(r: TxResult, what: string): TxResult {
   return r;
 }
 
+/** A fresh throwaway key funded by Friendbot (retried; waits until RPC sees the account). */
 export async function newFundedKey(chain: Chain): Promise<Keypair> {
   const kp = Keypair.random();
-  await chain.ensureFunded(kp.publicKey());
-  return kp;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await chain.ensureFunded(kp.publicKey());
+    } catch {
+      // Friendbot hiccup or rate limit: retry below
+    }
+    for (let i = 0; i < 5; i++) {
+      if (await chain.accountExists(kp.publicKey())) return kp;
+      await new Promise((r) => setTimeout(r, 1_500));
+    }
+  }
+  throw new Error(`Friendbot did not fund ${kp.publicKey()}`);
 }
 
 export interface Bench {
@@ -66,6 +79,7 @@ export async function registerSub(
   owner: string,
   label: string,
   rules: Rule[],
+  opts: { controller?: Controller; policy?: SpendPolicy } = {},
 ): Promise<{ subId: bigint; tx: TxResult }> {
   const tx = must(
     await asAdmin(
@@ -75,9 +89,9 @@ export async function registerSub(
       vaultCall(vaultId, 'register_sub', [
         Address.fromString(owner).toScVal(),
         xdr.ScVal.scvString(label),
-        controllerScVal('Admin'),
+        controllerScVal(opts.controller ?? 'Admin'),
         rulesScVal(rules),
-        policyScVal(NO_LIMITS),
+        policyScVal(opts.policy ?? NO_LIMITS),
       ]),
     ),
     'register_sub',
