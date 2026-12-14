@@ -4,7 +4,7 @@
 name: pages
 on:
   push:
-    branches: [main]
+    branches: [main, day12-hosted] # TEMP: verify before merge; removed in the next commit
   workflow_dispatch:
 permissions:
   contents: read
