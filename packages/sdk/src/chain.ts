@@ -21,9 +21,24 @@ export interface TxResult {
   cpuInstructions?: number;
   envelopeBytes: number;
   returnValue?: xdr.ScVal;
+  /** Simulated resources the transaction declared (Soroban txs only). */
+  resources?: Resources;
+  /** Contract events emitted (successful Soroban txs). */
+  contractEvents?: number;
+  /** Their total XDR size; the network caps this per tx (16 KiB on testnet today). */
+  contractEventBytes?: number;
   /** For failures: the transaction / operation result codes. */
   resultCode?: string;
   opResult?: string;
+}
+
+export interface Resources {
+  instructions: number;
+  diskReadBytes: number;
+  writeBytes: number;
+  readOnlyEntries: number;
+  readWriteEntries: number;
+  minResourceFee: string;
 }
 
 /** Rewrites the auth entries of a simulated call. */
@@ -177,7 +192,8 @@ export class Chain {
   /** Simulate, optionally authorize, re-simulate with the signed auth, sign and submit. */
   async submitOp(op: xdr.Operation, authorize?: Authorizer): Promise<TxResult> {
     const prepared = await this.prepare(op, authorize);
-    return this.send(prepared.tx, prepared.cpuInstructions);
+    const res = await this.send(prepared.tx, prepared.cpuInstructions);
+    return { ...res, resources: prepared.resources };
   }
 
   /**
@@ -189,7 +205,13 @@ export class Chain {
     op: xdr.Operation,
     authorize?: Authorizer,
     tamper?: Tamper,
-  ): Promise<{ tx: Transaction; cpuInstructions: number; auth: xdr.SorobanAuthorizationEntry[] }> {
+  ): Promise<{
+    tx: Transaction;
+    cpuInstructions: number;
+    auth: xdr.SorobanAuthorizationEntry[];
+    resources: Resources;
+    sorobanData: xdr.SorobanTransactionData;
+  }> {
     const first = await this.simulate(await this.build(op));
     const unsigned = first.result?.auth ?? [];
     let auth = unsigned;
@@ -207,8 +229,32 @@ export class Chain {
     const base = await this.build(op, withAuth || tamper ? finalAuth : undefined);
     const tx = rpc.assembleTransaction(base, sim).build();
     tx.sign(this.source);
-    const cpu = sim.transactionData.build().resources.instructions;
-    return { tx, cpuInstructions: cpu, auth: finalAuth };
+    const r = sim.transactionData.build().resources;
+    const resources: Resources = {
+      instructions: r.instructions,
+      diskReadBytes: r.diskReadBytes,
+      writeBytes: r.writeBytes,
+      readOnlyEntries: r.footprint.readOnly.length,
+      readWriteEntries: r.footprint.readWrite.length,
+      minResourceFee: sim.minResourceFee,
+    };
+    return { tx, cpuInstructions: r.instructions, auth: finalAuth, resources, sorobanData: sim.transactionData.build() };
+  }
+
+  /**
+   * Builds and signs `op` with resources taken from an earlier honest
+   * simulation, skipping simulation. Used to show that an invalid call (replay,
+   * over-credit, forged auth) is rejected on-chain rather than only in simulation.
+   */
+  async buildWithData(op: xdr.Operation, data: xdr.SorobanTransactionData): Promise<Transaction> {
+    const account = await this.server.getAccount(this.source.publicKey());
+    const tx = new TransactionBuilder(account, { fee: '10000000', networkPassphrase: this.passphrase })
+      .addOperation(op)
+      .setSorobanData(data)
+      .setTimeout(120)
+      .build();
+    tx.sign(this.source);
+    return tx;
   }
 
   async send(tx: Transaction, cpuInstructions?: number): Promise<TxResult> {
@@ -227,6 +273,8 @@ export class Chain {
         cpuInstructions,
         envelopeBytes,
         returnValue: got.returnValue,
+        contractEvents: got.events?.contractEventsXdr?.reduce((n, op) => n + op.length, 0),
+        contractEventBytes: got.events?.contractEventsXdr?.flat().reduce((n, e) => n + e.toXDR().length, 0),
       };
     }
     if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
