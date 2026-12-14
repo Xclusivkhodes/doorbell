@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { asset, payUrl } from '../lib/live.ts';
 import { useParams } from 'react-router-dom';
 import { Keypair } from '@stellar/stellar-sdk';
 import { parseW } from '@doorbell/sdk';
@@ -34,7 +35,7 @@ export default function Pay() {
   const t = info.data?.tokens.find((x) => x.id === tok) ?? info.data?.tokens[0];
   const amount = parseAmount(amt);
   const tooSmall = amount !== undefined && t && amount < t.min;
-  const url = location.origin + '/pay/' + w;
+  const url = payUrl(w);
   const local = async (kp: Keypair, fund: boolean) => {
     setErr(undefined);
     try { if (fund) { setBusy('Funding a testnet key with Friendbot'); await friendbot(kp.publicKey()); } saveLocalKey(kp); app.useLocal(localSigner(kp)); } catch (e) { setErr(explainError(e)); } finally { setBusy(undefined); }
@@ -43,7 +44,7 @@ export default function Pay() {
 
   return (
     <div className="pay">
-      <header className="ph"><img src="/brand/logo-wordmark.svg" alt="Doorbell" /><span className="faint">/pay</span><span style={{ flex: 1 }} /><span className="net-pill"><span className="dot" />Stellar testnet</span></header>
+      <header className="ph"><img src={asset('brand/logo-wordmark.svg')} alt="Doorbell" /><span className="faint">/pay</span><span style={{ flex: 1 }} /><span className="net-pill"><span className="dot" />Stellar testnet</span></header>
       <main className="pm">
         {info.error ? <div className="card card-pad" style={{ maxWidth: 520 }}><b>This payment link does not work</b><p className="muted" style={{ marginTop: 6 }}>{info.error}</p></div> : !info.data ? <div className="faint">Reading the receiver from the chain…</div> : (
           <div className="sheet">
@@ -93,7 +94,7 @@ export default function Pay() {
         )}
         <div className="trust"><span><Clock {...I} />Settles in one ledger on Stellar</span><span><Split {...I} />The receiver's rules run on-chain, in your transaction</span><span><ShieldCheck {...I} />Funds go straight to the receiver's vault contract</span></div>
       </main>
-      <footer className="pf"><span className="row">Built on <img src="/brand/stellar-logo-black.svg" style={{ height: 13 }} alt="Stellar" /></span><span>Testnet only.</span></footer>
+      <footer className="pf"><span className="row">Built on <img src={asset('brand/stellar-logo-black.svg')} style={{ height: 13 }} alt="Stellar" /></span><span>Testnet only.</span></footer>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { asset } from '../lib/live.ts';
 import { Link, useNavigate } from 'react-router-dom';
 import { Keypair } from '@stellar/stellar-sdk';
 import { ArrowDown, DoorOpen, KeyRound, Split, Wallet, ShieldCheck, Info } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function Connect() {
   return (
     <div className="connect">
       <div className="left">
-        <header className="row"><img src="/brand/logo-wordmark.svg" height={26} alt="Doorbell" /><span className="spacer" /><span className="net-pill"><span className="dot" />Stellar testnet</span></header>
+        <header className="row"><img src={asset('brand/logo-wordmark.svg')} height={26} alt="Doorbell" /><span className="spacer" /><span className="net-pill"><span className="dot" />Stellar testnet</span></header>
         <div className="hero">
           <h1>One address per customer. The rules run when the money lands.</h1>
           <p className="lede">Doorbell gives each sub-account its own W-address on a shared smart account. Payments are split, locked and swept on-chain, in the same ledger, by rules you can preview before you save them.</p>
@@ -79,7 +80,7 @@ export default function Connect() {
             <div className="cc-foot"><Info {...I} size={14} />Keys stay in this browser. Paying someone? Open their /pay link instead: you do not need an organisation.</div>
           </div>
         </div>
-        <div className="row faint" style={{ fontSize: 12 }}>Built on <img src="/brand/stellar-logo-black.svg" style={{ height: 13 }} alt="Stellar" /> · <Link to="/orgs">Organisations</Link></div>
+        <div className="row faint" style={{ fontSize: 12 }}>Built on <img src={asset('brand/stellar-logo-black.svg')} style={{ height: 13 }} alt="Stellar" /> · <Link to="/orgs">Organisations</Link></div>
       </div>
       <div className="right">
         <div className="panel">

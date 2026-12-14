@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { KEEPER_WORKFLOW_URL, LIVE_VAULT } from '../lib/live.ts';
 import { Link } from 'react-router-dom';
 import { Chain, Keeper, toHex } from '@doorbell/sdk';
 import { Activity as ActIcon, AlertTriangle, ArrowRight, DoorOpen, Plus, Server, ShieldCheck } from 'lucide-react';
@@ -119,6 +120,7 @@ export default function Overview() {
               <div className="kv"><span className="k">Last keeper credit</span><span>{kh?.lastCredit ? <>{ago(kh.lastCredit.closedAt)} <TxLink hash={kh.lastCredit.ev.txHash} label="tx" /></> : <span className="faint">none in view</span>}</span></div>
               <div className="kv"><span className="k">Keeper credits in view</span><span className="num">{kh?.keeperCredits ?? '…'}</span></div>
               {(keepers.data ?? []).map((k) => <div className="kv" key={k.k}><span className="k">Fee reserve <Addr a={k.k} h={4} t={4} copy={false} /></span><span className="num">{fmtAmount(k.xlm)} XLM</span></div>)}
+              {KEEPER_WORKFLOW_URL && snap.vaultId === LIVE_VAULT?.vaultId && <div className="hint" style={{ marginTop: 8 }}>This vault's keeper runs as a <a href={KEEPER_WORKFLOW_URL} target="_blank" rel="noreferrer">scheduled GitHub Actions workflow</a> every 5 minutes. GitHub can delay or skip scheduled runs under load, so a plain transfer can wait longer. Anyone with the repo can trigger it by hand (workflow_dispatch), or run <span className="mono">npm run keeper</span> locally.</div>}
               <div className="hint" style={{ marginTop: 8 }}>/pay deposits credit atomically and never wait for a keeper. The keeper only credits plain transfers to W-addresses (contract calls such as SAC transfer).</div>
               {isKeeper && kh && kh.pending.length > 0 && (
                 <div style={{ marginTop: 10 }}><ActionButton className="btn btn-secondary btn-sm" label="Run the keeper once from this tab" run={async (stage) => {

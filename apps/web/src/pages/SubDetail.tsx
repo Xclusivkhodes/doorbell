@@ -11,7 +11,8 @@ import { readSpent, withdraw } from '../lib/vault.ts';
 import { TOKENS, tokenById } from '../lib/net.ts';
 import { duration, fmtAmount, parseAmount, utc } from '../lib/format.ts';
 
-export const payUrl = (w: string) => location.origin + '/pay/' + w;
+import { payUrl } from '../lib/live.ts';
+export { payUrl };
 
 export default function SubDetail() {
   const { id } = useParams();
