@@ -1,6 +1,6 @@
 # Days 2–3: vault core, G3 credit budget, keeper/atomic paths (Mon Dec 14, 2026)
 
-> **Note (D11 judge dry run):** `npm run e2e` rewrites `docs/evidence/day3-e2e.json` on every run. The vault-e2e tx links on this page are from the original day-3 run and are still real testnet transactions on stellar.expert. The JSON holds the latest re-run (vault `CDCXCZYE…53JB`). The G3 table here matches `day2-g3.json`.
+> **Note (D11 judge dry run; history fixed on day 12):** before day 12, `npm run e2e` rewrote `docs/evidence/day3-e2e.json` on every run; since day 12 each run also gets its own timestamped file under [`runs/`](../evidence/runs/index.json). The vault-e2e tx links on this page are from the original day-3 run and are still real testnet transactions on stellar.expert. The JSON holds the latest re-run (vault `CDCXCZYE…53JB`). The G3 table here matches `day2-g3.json`.
 
 Raw evidence (every tx hash, resources, fees): [`docs/evidence/day2-g3.json`](../evidence/day2-g3.json),
 [`docs/evidence/day3-e2e.json`](../evidence/day3-e2e.json). Re-run with `npm run gate:g3` and `npm run e2e`

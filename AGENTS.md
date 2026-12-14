@@ -21,7 +21,8 @@ scripts/soak/trickle.ts    live keeper soak
 scripts/ops/quarantine.ts  admin: list / release / drop quarantined payments
 scripts/lib/               state (.doorbell/), bench helpers, guardian-signed admin calls
 artifacts/                 release wasm + SHA256SUMS (setup verifies the hash before uploading)
-docs/gates, docs/evidence  gate write-ups + raw JSON with real tx hashes (evidence/deployment.json = current app deployment)
+docs/gates, docs/evidence  gate write-ups + raw JSON with real tx hashes (evidence/deployment.json = current app deployment;
+                          evidence/runs/ = one immutable timestamped file per run + runs/index.json; dayN-*.json = latest per key)
 docs/adr                   design decisions (0001–0005); docs/security.md = security pass; docs/dashboard.md = UI
 .github/workflows/ci.yml   contracts (fmt, clippy, test), typescript (tsc, tests, web build), golden drift, manual testnet gates
 ```
@@ -37,7 +38,7 @@ npm ci
 npm run build:contracts   # stellar contract build -> artifacts/*.wasm + SHA256SUMS
 npm run setup             # idempotent: Friendbot-funds keys in .doorbell/, uploads wasm, deploys guardian once
 npm run redeploy          # new contract addresses (after a testnet reset or to start clean)
-npm run gates             # setup + G1 + G2 + check:testnet; appends results to docs/evidence/day1-gates.json
+npm run gates             # setup + G1 + G2 + check:testnet; latest in docs/evidence/day1-gates.json, history in docs/evidence/runs/
 npm run check:testnet     # Friendbot, Circle USDC + trustline, RPC getEvents, queryEvents absence
 npm run gate:g3           # credit() budget on a fresh vault (G3_SIZES=13,14 to probe the limit; G3_SCENARIO=maxpayout; G3_KEEPER_N=10 runs the real Keeper)
 npm run e2e:quarantine    # live clawback drill on the setup vault (uses one token slot per run: MAX_TOKENS is 8)

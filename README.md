@@ -77,8 +77,9 @@ npm run e2e            # ~95 s: fresh vault; pay a W-address, keeper credits it,
                        #        dust skipped; replayed event, over-credit and non-keeper credit all rejected on-chain; books balance
 npm run web            # dashboard on http://127.0.0.1:5173 (Vite uses the next free port if 5173 is taken)
 ```
-Every command prints stellar.expert links for the transactions it sent. `gates` and `e2e` also rewrite `docs/evidence/day1-gates.json` and
-`day3-e2e.json` with *your* run, so `git diff` shows your own tx hashes.
+Every command prints stellar.expert links for the transactions it sent. Gates, e2e and ops scripts also record each run: a new timestamped file in `docs/evidence/runs/` plus a line in
+`docs/evidence/runs/index.json` (never overwritten), and the latest result per key in `docs/evidence/dayN-*.json`, so
+`git diff` shows your own tx hashes next to the earlier ones.
 
 **In the dashboard:** **Connect** → paste the `primary` secret from `.doorbell/keys.json` (it controls your guardian, so you act as admin), or
 create a throwaway key (view and pay only) → **Orgs** → **Open** → paste `vault.contractId` from `.doorbell/deployment.json`. Then:

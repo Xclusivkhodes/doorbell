@@ -3,6 +3,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { writeEvidence } from './evidence.ts';
 import { Keypair } from '@stellar/stellar-sdk';
 import { Chain, fromHex, newRecoverySeed, recoveryKeysFromSeed, toHex, type RecoveryKeys } from '@doorbell/sdk';
 
@@ -99,12 +101,20 @@ export function requireDeployment(): Deployment {
 
 export const chainFor = (keys: Keys): Chain => new Chain(keys.deployer, { rpcUrl: process.env.DOORBELL_RPC_URL });
 
-/** Appends a record to docs/evidence/<file>.json (real tx hashes only). */
+/**
+ * Records a run (real tx hashes only): an immutable timestamped file in
+ * docs/evidence/runs/ plus an index line, and the latest-per-key view in
+ * docs/evidence/<file>.json. Re-runs never erase earlier records.
+ */
 export function recordEvidence(file: string, key: string, value: unknown): void {
-  const path = join(ROOT, 'docs', 'evidence', file);
-  const existing = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
-  existing[key] = value;
-  writeJson(path, existing);
+  let commit: string | undefined;
+  try {
+    commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    commit = undefined;
+  }
+  const entry = writeEvidence(process.env.DOORBELL_EVIDENCE_DIR ?? join(ROOT, 'docs', 'evidence'), file, key, value, { commit });
+  console.log(`evidence: ${entry.run} (+ runs/index.json, latest in ${file})`);
 }
 
 /**
