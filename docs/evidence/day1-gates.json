@@ -2,73 +2,73 @@
   "G1": {
     "gate": "G1: guardian __check_auth with a CAP-71 delegated primary signer, signed with @stellar/stellar-sdk 17.4.0",
     "result": "PASS",
-    "at": "2026-12-14T16:16:08.951Z",
-    "guardian": "CC4UOGQY5FV4JAR2OY753RLICP4GKC5BJWXN54AHHA4GUAZ7RPFHJOLI",
+    "at": "2026-12-14T17:10:18.893Z",
+    "guardian": "CABUJIZRS3FCCKX77WQEAMQJG44U573CZNOCN6BJ5GDVBI5EVHTQLWYD",
     "primary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
     "primaryOnChain": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
     "delegatedPrimaryCall": {
-      "hash": "150cb2de4230ea87202cf4c147963a6d4ef9fe0e0ee3f79c9beba2bfa2c391d0",
+      "hash": "d7b4d79ad0b84819a8a3a16cc3279f139fd5c8a0c5d0ec87623c4ed0b273b04d",
       "status": "SUCCESS",
-      "ledger": 6248261,
-      "feeCharged": "8775",
-      "cpuInstructions": 1961158,
+      "ledger": 6248911,
+      "feeCharged": "8776",
+      "cpuInstructions": 1961590,
       "envelopeBytes": 852,
-      "url": "https://stellar.expert/explorer/testnet/tx/150cb2de4230ea87202cf4c147963a6d4ef9fe0e0ee3f79c9beba2bfa2c391d0"
+      "url": "https://stellar.expert/explorer/testnet/tx/d7b4d79ad0b84819a8a3a16cc3279f139fd5c8a0c5d0ec87623c4ed0b273b04d"
     },
     "impostorDelegateCall": {
-      "hash": "9dbb30fc5ae1466ac90c3a4f1aff4f8f889bdf993e1bce403ff0b159eb2135c8",
+      "hash": "f94270043f1405eb3a859cdf0b6b288e98b78928d1996c65bbece32317965178",
       "status": "FAILED",
-      "ledger": 6248263,
+      "ledger": 6248913,
       "feeCharged": "7433",
-      "cpuInstructions": 1961158,
+      "cpuInstructions": 1961590,
       "envelopeBytes": 852,
       "resultCode": "txFailed",
       "opResult": "invokeHostFunctionTrapped",
-      "url": "https://stellar.expert/explorer/testnet/tx/9dbb30fc5ae1466ac90c3a4f1aff4f8f889bdf993e1bce403ff0b159eb2135c8",
-      "impostor": "GAMY4M3VFTQTO2XWXLC6Y2HQICRJKD7AOFCHOZDO5IFA55QUIJ62SKM3"
+      "url": "https://stellar.expert/explorer/testnet/tx/f94270043f1405eb3a859cdf0b6b288e98b78928d1996c65bbece32317965178",
+      "impostor": "GDKOO66APYVEB4PK6MB6J34W75HN4ORXMJ5MJ6JFRWNXBQHTY4GVMH25"
     }
   },
   "G2": {
     "gate": "G2: ML-DSA-65 recovery signature verified inside doorbell-guardian on testnet; forged signature fails on-chain",
     "result": "PASS",
-    "at": "2026-12-14T16:16:29.032Z",
-    "guardian": "CC4UOGQY5FV4JAR2OY753RLICP4GKC5BJWXN54AHHA4GUAZ7RPFHJOLI",
+    "at": "2026-12-14T17:10:33.731Z",
+    "guardian": "CABUJIZRS3FCCKX77WQEAMQJG44U573CZNOCN6BJ5GDVBI5EVHTQLWYD",
     "context": "doorbell-guardian:v1",
     "recoveryPublicKeyBytes": 1952,
-    "candidatePrimary": "GDOGMBHOV7745EUUMTMIVJXFD4XF37YRLZPGW3TV4EM2RITUZEULS2RS",
+    "candidatePrimary": "GCLRUZ4G6Y4ZZURZ26KVJGJBAY24JJKQJJ3CRAUDRINP554S6BFWLDZ6",
     "forgedSignatureCall": {
-      "hash": "ebc58b089c895f0453abc62bee2aadc23cf894461b87518e8e54177f483b50a0",
+      "hash": "35a3f87be2616124fb66a6e4c0f8c94da41abd7398d2a552e6f9bb50b1325c42",
       "status": "FAILED",
-      "ledger": 6248265,
+      "ledger": 6248914,
       "feeCharged": "14069",
-      "cpuInstructions": 3995585,
+      "cpuInstructions": 3996018,
       "envelopeBytes": 3964,
       "resultCode": "txFailed",
       "opResult": "invokeHostFunctionTrapped",
-      "url": "https://stellar.expert/explorer/testnet/tx/ebc58b089c895f0453abc62bee2aadc23cf894461b87518e8e54177f483b50a0",
+      "url": "https://stellar.expert/explorer/testnet/tx/35a3f87be2616124fb66a6e4c0f8c94da41abd7398d2a552e6f9bb50b1325c42",
       "pendingAfter": null
     },
     "validSignatureCall": {
-      "hash": "353f17581614a1a0af800ca97ad7dd2c4d0f04f9c88014740fcea5999a62ca2c",
+      "hash": "6f9d63aad5235ce4981f15398caff4e7686c120dfb17b2b08de7bf5bc79d91ad",
       "status": "SUCCESS",
-      "ledger": 6248266,
-      "feeCharged": "176920",
-      "cpuInstructions": 3995585,
+      "ledger": 6248915,
+      "feeCharged": "178460",
+      "cpuInstructions": 3996018,
       "envelopeBytes": 3964,
-      "url": "https://stellar.expert/explorer/testnet/tx/353f17581614a1a0af800ca97ad7dd2c4d0f04f9c88014740fcea5999a62ca2c",
+      "url": "https://stellar.expert/explorer/testnet/tx/6f9d63aad5235ce4981f15398caff4e7686c120dfb17b2b08de7bf5bc79d91ad",
       "pendingAfter": {
-        "new_primary": "GDOGMBHOV7745EUUMTMIVJXFD4XF37YRLZPGW3TV4EM2RITUZEULS2RS",
-        "ready_at": "1797265103"
+        "new_primary": "GCLRUZ4G6Y4ZZURZ26KVJGJBAY24JJKQJJ3CRAUDRINP554S6BFWLDZ6",
+        "ready_at": "1797268348"
       }
     },
     "primaryCancel": {
-      "hash": "7f7f1d62ce1ff83309e7b17cb2b00db1d3752b1a5b69d4d9495b6950e6ac84d7",
+      "hash": "671efd60bd19985b4727df05c3957a85a98b521eaf3d435bbb7b8e8569e8d16e",
       "status": "SUCCESS",
-      "ledger": 6248267,
-      "feeCharged": "9055",
-      "cpuInstructions": 2016786,
+      "ledger": 6248916,
+      "feeCharged": "9056",
+      "cpuInstructions": 2017918,
       "envelopeBytes": 820,
-      "url": "https://stellar.expert/explorer/testnet/tx/7f7f1d62ce1ff83309e7b17cb2b00db1d3752b1a5b69d4d9495b6950e6ac84d7"
+      "url": "https://stellar.expert/explorer/testnet/tx/671efd60bd19985b4727df05c3957a85a98b521eaf3d435bbb7b8e8569e8d16e"
     }
   },
   "platform": {

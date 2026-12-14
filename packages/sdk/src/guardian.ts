@@ -62,7 +62,7 @@ export function recoveryAuthorizer(
   chain: Chain,
   guardianId: string,
   secretKey: Uint8Array,
-  opts: { forge?: boolean } = {},
+  opts: { forge?: boolean; sign?: (payload: Uint8Array) => Uint8Array } = {},
 ): Authorizer {
   return async (entries, validUntil) =>
     Promise.all(
@@ -71,7 +71,7 @@ export function recoveryAuthorizer(
         return authorizeEntry(
           entry,
           async (_preimage, payload) => {
-            const sig = signRecovery(payload, secretKey);
+            const sig = opts.sign ? opts.sign(payload) : signRecovery(payload, secretKey);
             return { signatureScVal: recoverySigScVal(opts.forge ? flipBit(sig) : sig) };
           },
           validUntil,

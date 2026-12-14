@@ -5,7 +5,7 @@
 people, lock until a date, or sweep anything over a threshold. The vault's admin is a guardian smart account with a
 delegated primary signer (Protocol 27, CAP-71) and a post-quantum ML-DSA-65 recovery key (Protocol 30, CAP-87).
 
-> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Status: **day 1 of the build** — testnet only, unaudited.
+> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Status: **days 4–5 of the build** — testnet only, unaudited.
 
 ## Provenance
 The idea and technical design were researched before the hackathon opened (reading Stellar docs and running throwaway
@@ -19,12 +19,19 @@ period, starting Dec 14, 2026 16:00 UTC**; the git history shows it.
   - **keeper** `credit(batch)` — for plain SAC transfers to a `W…` address; strictly increasing event cursor (no replays),
     on-chain solvency check (a keeper can't credit money that never arrived), dust floor, unknown ids parked in a house account.
   Failed payouts become claims; the admin can only take slack (funds nobody is owed).
-- `contracts/guardian` — the admin account: CAP-71 delegated primary, ML-DSA-65 recovery with a cancellable delay.
-- `packages/sdk` (`@doorbell/sdk`) — RPC helpers, guardian auth builders (delegated primary + ML-DSA), recovery keys.
+  Money out: the owner's `withdraw` (free balance only, never locked tranches) within a per-sub `SpendPolicy`
+  (per-tx cap, per-period cap, allowed destinations). An owner can tighten their own policy alone; loosening needs the
+  admin too. The admin can freeze a sub and reassign house funds to a sub (its rules run), but can never withdraw a sub's money.
+- `contracts/guardian` — the admin account: CAP-71 delegated primary, ML-DSA-65 recovery with a delay that only the
+  primary can cancel; key changes by the primary cancel a pending recovery.
+- `packages/sdk` (`@doorbell/sdk`) — W addresses, guardian auth builders (delegated primary + ML-DSA), recovery keys,
+  vault/guardian event decoders (tested against events captured from real testnet transactions), and the keeper engine.
+- `apps/keeper` — the keeper daemon (`npm run keeper`): batches of 10, stateless (restarts from the on-chain cursor), safe to run twice.
 - `npm run setup` — idempotent testnet deploy with throwaway keys; `npm run redeploy` for fresh addresses.
-- Proven on testnet with real transactions: [day 1 gates](docs/gates/day1.md) · [vault, G3 budget and live e2e](docs/gates/day2-day3.md).
+- Proven on testnet with real transactions: [day 1 gates](docs/gates/day1.md) · [vault, G3 budget and live e2e](docs/gates/day2-day3.md) ·
+  [withdrawals, policy, keeper, E2E #1 with XLM + USDC, guardian hardening](docs/gates/day4-day5.md).
 
-Coming next: the keeper daemon, withdrawals with spending policies, the CLI, the dashboard and `/pay` page.
+Coming next: the CLI, the dashboard and `/pay` page.
 
 ## Quick start
 Requirements: Node ≥ 22.12, and (only to rebuild contracts) Rust 1.91.1 via `rust-toolchain.toml` + Stellar CLI 30.0.1.
@@ -34,6 +41,8 @@ npm run setup          # funds throwaway testnet keys with Friendbot, deploys th
 npm run gates          # setup + G1 + G2 + platform check, prints tx links
 npm run e2e            # live vault e2e on a fresh vault: keeper + atomic paths, replay/over-credit rejected on-chain
 npm run gate:g3        # credit() budget for N=1,5,10 deposits with 4 rules
+npm run e2e:1          # live E2E #1: 4 subs, XLM + DEX-bought testnet USDC, keeper, withdraw/policy, house, claims
+npm run keeper         # keeper daemon for the setup vault (add -- --once for one pass)
 npm test               # contract tests + typecheck + TS unit tests
 ```
 Nothing is seeded or mocked: the app starts empty and every number comes from testnet.

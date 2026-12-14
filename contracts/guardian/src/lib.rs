@@ -151,6 +151,20 @@ fn check_delay(secs: u64) -> Result<(), Error> {
     }
 }
 
+/// Drops a pending recovery (if any). Any primary-authorized key change
+/// does this: the primary has just proven it is alive, and rotating a
+/// possibly-compromised recovery key must also kill what that key started.
+fn clear_pending(env: &Env) {
+    let pending: Option<PendingRecovery> = env.storage().instance().get(&DataKey::Pending);
+    if let Some(p) = pending {
+        env.storage().instance().remove(&DataKey::Pending);
+        RecoveryCancelled {
+            new_primary: p.new_primary,
+        }
+        .publish(env);
+    }
+}
+
 fn store_recovery_key(env: &Env, key: &BytesN<1952>) {
     env.storage().instance().set(&DataKey::RecoveryKey, key);
     let key_bytes: Bytes = key.clone().into();
@@ -186,7 +200,8 @@ impl Guardian {
 
     // ---- primary-only administration (the recovery key cannot call these) ----
 
-    /// Replace the primary signer. Authorized by the guardian itself.
+    /// Replace the primary signer. Authorized by the guardian itself (so the
+    /// current primary). Cancels a pending recovery.
     pub fn set_primary(env: Env, new_primary: Address) -> Result<(), Error> {
         this(&env).require_auth();
         if new_primary == this(&env) {
@@ -195,14 +210,16 @@ impl Guardian {
         env.storage()
             .instance()
             .set(&DataKey::Primary, &new_primary);
+        clear_pending(&env);
         PrimaryChanged { new_primary }.publish(&env);
         bump(&env);
         Ok(())
     }
 
-    /// Rotate the ML-DSA-65 recovery public key.
+    /// Rotate the ML-DSA-65 recovery public key. Cancels a pending recovery.
     pub fn set_recovery_key(env: Env, recovery_key: BytesN<1952>) {
         this(&env).require_auth();
+        clear_pending(&env);
         store_recovery_key(&env, &recovery_key);
         bump(&env);
     }

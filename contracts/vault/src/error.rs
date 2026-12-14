@@ -34,4 +34,14 @@ pub enum Error {
     /// More than `MAX_ROUTES` payout/move legs per deposit (keeps one deposit
     /// well inside the per-tx event and footprint budgets).
     TooManyRoutes = 25,
+    /// The sub-account is frozen by the admin (withdrawals blocked).
+    Frozen = 26,
+    /// The amount is above the policy's `per_tx_max`.
+    ExceedsPerTx = 27,
+    /// The withdrawal would exceed the policy's `period_max` for this window.
+    ExceedsPeriod = 28,
+    /// The destination is not on the policy's `allowed_dests` list.
+    DestNotAllowed = 29,
+    /// Not enough free (unlocked) balance.
+    InsufficientFunds = 30,
 }
