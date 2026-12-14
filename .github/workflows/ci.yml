@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      testnet:
+        description: Run the live testnet gates (throwaway keys, real transactions)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  STELLAR_CLI_VERSION: 30.0.1
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: Install Stellar CLI
+        run: |
+          curl -fsSL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin stellar
+          stellar --version
+      - run: stellar contract build
+      - name: Compare with committed artifacts (informational)
+        continue-on-error: true
+        run: |
+          cd target/wasm32v1-none/release
+          sha256sum doorbell_guardian.wasm
+          grep doorbell_guardian.wasm "$GITHUB_WORKSPACE/artifacts/SHA256SUMS"
+          sha256sum -c <(grep doorbell_guardian.wasm "$GITHUB_WORKSPACE/artifacts/SHA256SUMS")
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:ts
+
+  testnet-gates:
+    if: github.event_name == 'workflow_dispatch' && inputs.testnet
+    needs: [contracts, typescript]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - run: npm run gates
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testnet-evidence
+          path: docs/evidence/

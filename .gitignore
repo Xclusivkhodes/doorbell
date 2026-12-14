@@ -1,0 +1,10 @@
+# local throwaway testnet keys + deployment state (never commit)
+.doorbell/
+.env
+.env.*
+node_modules/
+target/
+dist/
+coverage/
+*.log
+.DS_Store
