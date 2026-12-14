@@ -87,6 +87,18 @@ async function pay(args: string[]): Promise<void> {
   console.log(`Check it: npm run doorbell -- verify ${res.hash}`);
 }
 
+/** Read-only contract call (simulation only; the source account need not exist). */
+async function view(contract: string, fn: string): Promise<unknown> {
+  const sdk = await import('@stellar/stellar-sdk');
+  const tx = new sdk.TransactionBuilder(new sdk.Account(Keypair.random().publicKey(), '0'), { fee: '100', networkPassphrase: TESTNET.passphrase })
+    .addOperation(sdk.Operation.invokeContractFunction({ contract, function: fn, args: [] }))
+    .setTimeout(30)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error(`${fn}() simulation failed`);
+  return scValToNative(sim.result.retval);
+}
+
 /** Every contract event of one transaction, with real RPC event ids. */
 async function txEvents(hash: string): Promise<{ ledger: number; events: RawEvent[] }> {
   const got = await server.getTransaction(hash);
@@ -119,9 +131,7 @@ async function verify(args: string[]): Promise<void> {
   // Plain W payments: was it credited yet, and how was it split?
   for (const p of report.payments) {
     if (report.credits.some((c) => c.eventId === p.eventId)) continue;
-    const probe = new Chain(Keypair.random(), { rpcUrl: RPC });
-    const cursorVal = await probe.simulateOp((await import('@stellar/stellar-sdk')).Operation.invokeContractFunction({ contract: p.vaultId, function: 'cursor', args: [] })).catch(() => undefined);
-    const cursor = cursorVal ? BigInt(scValToNative(cursorVal) as bigint) : 0n;
+    const cursor = BigInt((await view(p.vaultId, 'cursor')) as bigint);
     if (cursor < p.eventId) {
       console.log(`pending  not credited yet (vault cursor ${unpackEventId(cursor)}); a keeper will pick it up`);
       continue;
