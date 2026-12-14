@@ -5,7 +5,7 @@ Guidance for humans and coding agents. Keep it current.
 ## Layout
 ```
 contracts/guardian   Rust, soroban-sdk =30.0.0 — admin smart account (CAP-71 primary + CAP-87 ML-DSA recovery)
-contracts/vault      (D2) pooled sub-accounts, rule engine, credit cursor, solvency
+contracts/vault      pooled sub-accounts, W-address deposits, rule engine, keeper credit (cursor, solvency, dust, house), atomic deposit
 packages/sdk         @doorbell/sdk (TypeScript, @stellar/stellar-sdk 17.4.0)
 scripts/             setup/redeploy, gates, testnet platform check (run with tsx)
 artifacts/           prebuilt wasm + SHA256SUMS (setup verifies the hash before uploading)
@@ -25,6 +25,8 @@ npm run setup             # idempotent: Friendbot-funds keys in .doorbell/, uplo
 npm run redeploy          # new contract addresses (after a testnet reset or to start clean)
 npm run gates             # setup + G1 + G2 + check:testnet; appends results to docs/evidence/day1-gates.json
 npm run check:testnet     # Friendbot, Circle USDC + trustline, RPC getEvents, queryEvents absence
+npm run gate:g3           # credit() budget on a fresh vault (G3_SIZES=13,14 to probe the limit)
+npm run e2e               # live vault e2e on a fresh vault (keeper + atomic + on-chain rejections)
 npm test                  # cargo test + tsc --strict + node:test unit tests
 npm run lint:contracts    # cargo fmt --check + clippy -D warnings
 ```
@@ -40,6 +42,13 @@ Environment overrides: `DOORBELL_RPC_URL`, `DOORBELL_STATE_DIR` (default `.doorb
 - After changing a contract: `npm run build:contracts` and commit the new `artifacts/`.
 - Contracts: `cargo fmt`, `clippy -D warnings`, checked math, every outbound call isolated.
 - TypeScript: `strict`, no `any` in public APIs. The SDK uses the v17 XDR API (`.type` discriminants, properties).
+
+## Vault notes
+- Event budget is the binding per-tx limit (16 KiB on testnet). Worst case today is 1,176 B per credited deposit, so the **keeper batches 10**.
+  Keep events compact: one `credited` summary per deposit, `moved` only for internal moves. Don't add per-rule events.
+- `MAX_ROUTES` (16 payout/move legs per deposit) keeps any single deposit creditable. Re-measure with `npm run gate:g3` after touching the credit path.
+- A keeper credits only SAC `transfer` events whose data has a **u64** `to_muxed_id` and whose `to` is the vault. Event ids pack as `(toid << 32) | index`.
+- `deposit` pulls funds to the plain vault address (no muxed id), so keepers never double-count it.
 
 ## Guardian auth cheat-sheet
 - Primary: auth entry = `ADDRESS_WITH_DELEGATES`, top-level signature `GuardianSig::Primary` (`["Primary"]`),
