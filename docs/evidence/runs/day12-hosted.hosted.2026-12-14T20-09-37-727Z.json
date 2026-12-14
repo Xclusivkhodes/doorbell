@@ -1,0 +1,62 @@
+{
+  "at": "2026-12-14T20:09:37.727Z",
+  "file": "day12-hosted.json",
+  "key": "hosted",
+  "run": "runs/day12-hosted.hosted.2026-12-14T20-09-37-727Z.json",
+  "result": "PASS",
+  "commit": "512d9aa",
+  "value": {
+    "at": "2026-12-14T20:09:20.881Z",
+    "result": "PASS",
+    "liveDashboard": "https://xclusivkhodes.github.io/doorbell/",
+    "pagesRun": "https://github.com/Xclusivkhodes/doorbell/actions/runs/49378630910",
+    "vaultId": "CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV",
+    "hostedPay": {
+      "note": "hosted /pay page, local throwaway testnet key, atomic deposit 2 XLM to sub-account 4",
+      "hash": "fb7c3f2b92ff664773252fec0de50ffa42735c30e6dc39b3072c82a50bfe8ad6"
+    },
+    "ciKeeper": {
+      "publicKey": "GABTSZXDDFXDNEWRYDLH2RKN3WICOGPVJY5FRP6PLS23JLEIZH4P45EH",
+      "setKeepersTx": "99a0c0af7d319ff679e4bf152952eca0180f5a68452914b9739dd2c5c9684f52",
+      "secret": "repo secret DOORBELL_KEEPER_SECRET (never committed)"
+    },
+    "cliPay": {
+      "note": "npm run doorbell -- pay <W of sub 4> 3 (plain SAC transfer, no memo)",
+      "hash": "cd40dbb33fab775659799b71d085d45df16ed7fdb5ad8deaf5a2aec41379b569",
+      "eventId": "0026847836272443392-0000000000"
+    },
+    "keeperWorkflowCredit": {
+      "run": "https://github.com/Xclusivkhodes/doorbell/actions/runs/49380179073",
+      "creditTx": "d7d891ba07ee14dc88c6e3c8bc305c8f57d4d5268248916ea4af6fb9a164ad43",
+      "cursor": "0026846204184801280-0000000000 -> 0026847836272443392-0000000000 (1/1 credited)",
+      "split": {
+        "toOtherSubs": "0.6",
+        "paidOut": "1.725",
+        "locked": "0.675",
+        "claims": "0",
+        "keptFree": "0",
+        "balanced": true
+      }
+    },
+    "keeperWorkflowTtl": {
+      "run": "https://github.com/Xclusivkhodes/doorbell/actions/runs/49380480237",
+      "txs": [
+        "a6b648833397f85e06455ba6bdfb35295a906f4fe330729ad2d61edc0f08ae93",
+        "15dec9cb2158a6c9a3842781bb2daf8a097ac202848115c2ba76d68779cecbba"
+      ]
+    },
+    "registerSubFeesStroops": {
+      "source": "Horizon fee_charged of the E2E1 register_sub txs listed in day4-e2e1.json",
+      "22968b5302ab04a01f65b41419776e5bff698e93a93b72943d0bf86448d81c15": 604211,
+      "7ee1af881ecad09bee807678866a4a500b10eec54630d339c117165b0f1aed8b": 1094921,
+      "c00d6d93cfe46e73571aea0c12f2357f8f24effc677509ee7a3392ca76c8803b": 1034820,
+      "f5e6ba3f886a37b4b4ee9352dd42247da4d4d2610ab0ca234001e51d24c733fd": 1084993
+    },
+    "soakKeeperFee": {
+      "source": "day9-keeper.json soak.summary",
+      "payments": 72,
+      "keeperTxs": 52,
+      "keeperFeeXlm": 0.2875666
+    }
+  }
+}
