@@ -107,6 +107,18 @@ export function recordEvidence(file: string, key: string, value: unknown): void 
   writeJson(path, existing);
 }
 
+/**
+ * Keeps a throwaway testnet key that a script created on the fly (e.g. the
+ * issuer of a clawback-test asset) in the gitignored state dir, so the admin
+ * can still act on that asset later (top up a shortfall, mint, unfreeze).
+ */
+export function saveThrowawayKey(name: string, kp: Keypair): void {
+  const path = join(STATE_DIR, 'throwaway-keys.json');
+  const existing = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  existing[name] = { publicKey: kp.publicKey(), secret: kp.secret(), savedAt: new Date().toISOString() };
+  writeJson(path, existing);
+}
+
 export function checkNode(): void {
   const [maj = 0, min = 0] = process.versions.node.split('.').map(Number);
   if (maj < 22 || (maj === 22 && min < 12)) {

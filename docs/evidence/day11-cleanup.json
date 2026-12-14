@@ -1,0 +1,16 @@
+{
+  "drop-115294032028914467509108736": {
+    "at": "2026-12-14T19:40:49.158Z",
+    "vaultId": "CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV",
+    "fn": "drop_quarantined",
+    "eventId": "0026843983686742016-0000000000",
+    "status": "SUCCESS",
+    "hash": "be11e77651ecefadd00721035962ca5bda1377776b67fbc7d0dfb9a14db7a05a",
+    "entryBefore": {
+      "amount": "300000000",
+      "reason": 6,
+      "sub_id": "1",
+      "token": "CACZZVPU2D5KO7PART5EJSY5YHPKK352YO7ZQTYRZZ7BRGKHIBQAF24E"
+    }
+  }
+}
