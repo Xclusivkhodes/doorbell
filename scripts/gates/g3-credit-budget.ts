@@ -8,10 +8,12 @@
 //   G3_SCENARIO=maxpayout         MAX_ROUTES = 16 external payouts per deposit
 //                                 (8 + 7 beneficiaries + a sweep), N from G3_SIZES
 //   G3_EVIDENCE=day9-g3.json      evidence file (default day2-g3.json)
+//   G3_KEEPER_N=10                then pay N more and hand them to the real Keeper
+//                                 (batch 10), to show it adapts to the event budget
 // The bench vault gets its own throwaway keeper key, so a running keeper
 // daemon on the main vault is never disturbed.
 import { Address, xdr } from '@stellar/stellar-sdk';
-import { Chain, batchScVal, txUrl, xlmSac, type Rule } from '@doorbell/sdk';
+import { Chain, Keeper, batchScVal, txUrl, xlmSac, type Rule } from '@doorbell/sdk';
 import { chainFor, loadOrCreateKeys, recordEvidence, requireDeployment } from '../lib/state.ts';
 import { XLM, creditOp, deployBenchVault, newFundedKey, payW, registerSub, txSummary, waitForDeposits, wAddress } from '../lib/bench.ts';
 import { vaultView } from '../lib/vault-admin.ts';
@@ -101,6 +103,28 @@ async function main(): Promise<void> {
     runs.push(run);
     if (res.status !== 'SUCCESS') break;
   }
+  let keeperRun: Record<string, unknown> | undefined;
+  const keeperN = Number(process.env.G3_KEEPER_N ?? 0);
+  if (keeperN > 0) {
+    const start = (await chain.server.getLatestLedger()).sequence;
+    const payments = [];
+    for (let i = 0; i < keeperN; i++) payments.push(await payW(payer, token, w, AMOUNT));
+    const deposits = (await waitForDeposits(chain, bench.vaultId, token, start, keeperN)).slice(0, keeperN);
+    const k = new Keeper({ chain: keeper, vaultId: bench.vaultId, floorLedger: start, log: (m, d) => console.log('  keeper:', m, d ? JSON.stringify(d) : '') });
+    const result = { credited: [] as unknown[], quarantined: [] as unknown[], txs: [] as Awaited<ReturnType<Chain['send']>>[], raced: undefined as boolean | undefined };
+    await k.process(deposits, result as never);
+    keeperRun = {
+      n: keeperN,
+      payments: payments.map((p) => p.hash),
+      credited: result.credited.length,
+      quarantined: result.quarantined.length,
+      raced: !!result.raced,
+      learnedBatchSize: k.batchSize,
+      txs: result.txs.map((t) => ({ hash: t.hash, status: t.status, opResult: t.opResult, events: t.contractEvents, eventBytes: t.contractEventBytes, fee: t.feeCharged })),
+      cursorAfter: String(await vaultView(chain, bench.vaultId, 'cursor')),
+    };
+    console.log('keeper run', JSON.stringify({ ...keeperRun, payments: undefined }));
+  }
   const limits = await networkLimits(chain);
   console.log('network limits', limits);
   recordEvidence(EVIDENCE, `${SCENARIO}-${SIZES.join('-')}`, {
@@ -117,6 +141,7 @@ async function main(): Promise<void> {
     registerTxs: [save.tx.hash, main.tx.hash],
     amountPerPaymentStroops: String(AMOUNT),
     runs,
+    keeperRun,
     networkLimits: limits,
   });
 }
