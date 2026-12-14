@@ -40,7 +40,7 @@ credited 3 XLM to sub-account 4 (keeper credit of event 0026847836272443392-0000
          kept (free)                           0 XLM    0.00%
          balanced: the parts add up to the deposit
 ```
-(Sub-account 4: 20% to savings, 5% beneficiary, 30% of the rest locked, sweep over 300 XLM, so the free remainder is paid out.)
+(Addresses and the tx link shortened here. Sub-account 4: 20% to savings, 5% beneficiary, 30% of the rest locked, sweep over 300 XLM, so the free remainder is paid out.)
 Before the keeper run, `verify` printed `pending  not credited yet (vault cursor …); a keeper will pick it up`.
 
 ## Judge dry run against the hosted site (README only, cold browser)
