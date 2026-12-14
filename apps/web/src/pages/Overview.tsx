@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Chain, Keeper, toHex } from '@doorbell/sdk';
-import { Activity as ActIcon, ArrowRight, DoorOpen, Plus, Server, ShieldCheck } from 'lucide-react';
+import { Activity as ActIcon, AlertTriangle, ArrowRight, DoorOpen, Plus, Server, ShieldCheck } from 'lucide-react';
 import { useApp, useAsync, useOrgData } from '../state.tsx';
 import { ActionButton, Addr, Empty, I, Loading, PageHead, Shell, TxLink } from '../ui.tsx';
 import { Timeline } from '../components/Timeline.tsx';
 import { buildItems } from '../lib/activity.ts';
-import { keeperHealth, tokenBalance } from '../lib/vault.ts';
+import { QUARANTINE_REASONS, dropQuarantined, keeperHealth, readQuarantine, releaseQuarantined, tokenBalance } from '../lib/vault.ts';
 import { NET, TOKENS, tokenById } from '../lib/net.ts';
-import { ago, duration, fmtAmount, trunc } from '../lib/format.ts';
+import { ago, duration, fmtAmount, parseAmount, trunc } from '../lib/format.ts';
 import { fingerprint } from '../lib/recovery.ts';
 
 export function useSubLabel() {
@@ -24,6 +24,7 @@ export default function Overview() {
   const { snap, act, error, reload } = useOrgData();
   const [tok, setTok] = useState(TOKENS[0].id);
   const subLabel = useSubLabel();
+  const quarantine = useAsync(async () => (snap && act ? readQuarantine(snap.vaultId, act) : []), [snap?.readAt, act]);
   const keepers = useAsync(async () => (snap ? Promise.all(snap.config.keepers.map(async (k) => ({ k, xlm: await tokenBalance(TOKENS[0].id, k) }))) : []), [snap?.readAt]);
   if (error && !snap) return <Shell active="/overview" crumbs={<b>Overview</b>}><div className="callout callout-warning">Could not read the vault: {error}</div></Shell>;
   if (!snap) return <Shell active="/overview" crumbs={<b>Overview</b>}><Loading /></Shell>;
@@ -57,7 +58,7 @@ export default function Overview() {
                 <span className="source-note">liabilities() at ledger {snap.latestLedger.toLocaleString()} · the vault holds {fmtAmount(snap.held[tok] ?? 0n)} {t.symbol} (slack {fmtAmount(snap.slack[tok] ?? 0n)})</span>
               </div>
               <div className="stack" style={{ alignItems: 'flex-end', gap: 10 }}>
-                <div className="seg">{TOKENS.filter((x) => snap.config.tokens.includes(x.id)).map((x) => <span key={x.id} className={x.id === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x.id)}>{x.symbol}</span>)}</div>
+                <div className="seg">{snap.config.tokens.map(tokenById).sort((a, b) => TOKENS.findIndex((k) => k.id === b.id) - TOKENS.findIndex((k) => k.id === a.id)).reverse().map((x) => <span key={x.id} className={x.id === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x.id)}>{x.symbol}</span>)}</div>
                 <div className="stat" style={{ alignItems: 'flex-end' }}><span className="k">Received in view{act ? ' (since ledger ' + act.fromLedger.toLocaleString() + ')' : ''}</span><span className="v">{received === undefined ? '…' : fmtAmount(received)}</span></div>
               </div>
             </div>
@@ -130,6 +131,11 @@ export default function Overview() {
               )}
             </div>
           </div>
+          <QuarantineCard items={quarantine.data} loading={quarantine.data === undefined} canAct={!!isPrimary} subLabel={subLabel}
+            shortfalls={Object.entries(snap.slack).filter(([, v]) => v < 0n)}
+            onRelease={(q, amount, stage) => releaseQuarantined(signer!, snap.vaultId, snap.config, q.eventId, amount, stage).then(async (r) => (await reload(), r))}
+            onDrop={(q, stage) => dropQuarantined(signer!, snap.vaultId, snap.config, q.eventId, stage).then(async (r) => (await reload(), r))}
+            room={(token) => snap.slack[token]} />
           <div className="card acct">
             <div className="card-head"><ShieldCheck {...I} /><h3>Smart account</h3><span className="spacer" />{snap.config.paused ? <span className="badge badge-danger">Paused</span> : <span className="badge badge-ink">Active</span>}</div>
             <div className="card-pad" style={{ paddingTop: 8, paddingBottom: 12 }}>
@@ -150,3 +156,57 @@ export default function Overview() {
   );
 }
 void toHex;
+
+type QItem = Awaited<ReturnType<typeof readQuarantine>>[number];
+type Sent = Awaited<ReturnType<typeof releaseQuarantined>>;
+
+/** Payments the keeper moved past without crediting. Only the admin (guardian primary) can release or drop them. */
+function QuarantineCard({ items, loading, canAct, subLabel, shortfalls, onRelease, onDrop, room }: {
+  items?: QItem[]; loading: boolean; canAct: boolean; subLabel: (id: bigint) => string; shortfalls: [string, bigint][];
+  onRelease: (q: QItem, amount: bigint, stage: (s: string) => void) => Promise<Sent>; onDrop: (q: QItem, stage: (s: string) => void) => Promise<Sent>;
+  room: (token: string) => bigint | undefined;
+}) {
+  const [amt, setAmt] = useState<Record<string, string>>({});
+  const n = items?.length ?? 0;
+  return (
+    <div className="card quarantine">
+      <div className="card-head"><AlertTriangle {...I} /><h3>Quarantined payments</h3><span className="spacer" />
+        {loading ? <span className="badge badge-neutral">Reading</span> : n ? <span className="badge badge-danger">{n} need a decision</span> : <span className="badge badge-success">None</span>}
+      </div>
+      <div className="card-pad" style={{ paddingTop: 8, paddingBottom: 12 }}>
+        {shortfalls.map(([t, v]) => (
+          <div key={t} className="callout callout-danger" style={{ marginBottom: 10 }}>The vault holds {fmtAmount(-v)} {tokenById(t).symbol} less than it owes (slack {fmtAmount(v)}). This happens when an issuer claws back funds that were already credited. Top the vault up with a plain transfer to its C-address to restore solvency.</div>
+        ))}
+        {!loading && n === 0 && <div className="hint">When credit() can't process a payment (for example the issuer clawed it back before the keeper got to it), the keeper quarantines it on-chain so the payments behind it keep flowing. It shows up here for the admin to release or drop.</div>}
+        {(items ?? []).map((q) => {
+          const t = tokenById(q.token);
+          const key = String(q.eventId);
+          const fits = room(q.token);
+          const suggested = fits !== undefined ? (fits < 0n ? 0n : fits < q.amount ? fits : q.amount) : q.amount;
+          const typed = amt[key] ?? fmtAmount(suggested, t.decimals, t.decimals).replace(/,/g, '');
+          const parsed = (() => { try { return parseAmount(typed, t.decimals); } catch { return undefined; } })();
+          return (
+            <div key={key} className="q-item" style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 0' }}>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <b>{fmtAmount(q.amount, t.decimals)} {t.symbol} · {subLabel(q.subId)}</b>
+                <span className="faint">{ago(q.closedAt)}</span>
+              </div>
+              <div className="hint">{QUARANTINE_REASONS[q.reason] ?? 'credit() rejected it (vault error #' + q.reason + ')'}</div>
+              <div className="row" style={{ gap: 10, fontSize: 12 }}>
+                {q.paymentTx && <TxLink hash={q.paymentTx} label="payment" />}<TxLink hash={q.quarantineTx} label="quarantine tx" />
+                <span className="faint">credit room now: {fits === undefined ? '…' : fmtAmount(fits < 0n ? 0n : fits, t.decimals)} {t.symbol}</span>
+              </div>
+              {canAct ? (
+                <div className="row" style={{ gap: 8, marginTop: 8, alignItems: 'flex-start' }}>
+                  <input className="input" style={{ width: 110 }} value={typed} onChange={(e) => setAmt({ ...amt, [key]: e.target.value })} aria-label="Amount to release" />
+                  <ActionButton className="btn btn-primary btn-sm" label="Release" disabled={!parsed || parsed <= 0n || parsed > q.amount} run={(stage) => onRelease(q, parsed!, stage)} />
+                  <ActionButton className="btn btn-secondary btn-sm" label="Drop" run={(stage) => onDrop(q, stage)} />
+                </div>
+              ) : <div className="hint" style={{ marginTop: 6 }}>Connect the guardian's primary key to release or drop it.</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -67,6 +67,9 @@ pub fn validate(env: &Env, self_id: u64, rules: &Vec<Rule>) -> Result<(), Error>
     }
     let now = env.ledger().timestamp();
     let tokens = storage::tokens(env);
+    // Paying the vault itself would cut liabilities without moving tokens,
+    // silently turning the sub-account's money into admin-claimable slack.
+    let me = env.current_contract_address();
     for r in rules.iter() {
         if let Some(t) = rule_token(&r) {
             if !tokens.contains_key(t) {
@@ -76,9 +79,16 @@ pub fn validate(env: &Env, self_id: u64, rules: &Vec<Rule>) -> Result<(), Error>
         match &r {
             Rule::Split(s) => {
                 check_bps(s.bps)?;
-                if let Dest::Sub(id) = s.dest {
-                    if id == 0 || id == self_id || storage::sub(env, id).is_none() {
-                        return Err(Error::BadDest);
+                match &s.dest {
+                    Dest::Sub(id) => {
+                        if *id == 0 || *id == self_id || storage::sub(env, *id).is_none() {
+                            return Err(Error::BadDest);
+                        }
+                    }
+                    Dest::External(to) => {
+                        if *to == me {
+                            return Err(Error::BadDest);
+                        }
                     }
                 }
             }
@@ -88,6 +98,9 @@ pub fn validate(env: &Env, self_id: u64, rules: &Vec<Rule>) -> Result<(), Error>
                 }
                 for s in b.shares.iter() {
                     check_bps(s.bps)?;
+                    if s.to == me {
+                        return Err(Error::BadDest);
+                    }
                 }
             }
             Rule::TimeLock(t) => {
@@ -99,6 +112,9 @@ pub fn validate(env: &Env, self_id: u64, rules: &Vec<Rule>) -> Result<(), Error>
             Rule::SweepOver(s) => {
                 if s.threshold < 0 {
                     return Err(Error::BadThreshold);
+                }
+                if s.dest == me {
+                    return Err(Error::BadDest);
                 }
             }
         }

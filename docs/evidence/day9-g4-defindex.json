@@ -1,0 +1,15 @@
+{
+  "gate": "G4",
+  "checkedAt": "2026-12-14",
+  "source": "https://github.com/paltalabs/defindex/blob/main/public/testnet.contracts.json",
+  "xlmVault": "CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6",
+  "usdcVault": "CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN",
+  "usdcVaultAsset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+  "xlmVaultFunds": { "idle": "626591832240", "invested": "0" },
+  "usdcVaultFunds": { "idle": "46448982308", "invested": "0" },
+  "probeAccount": "GDC5VH4RY2QSRKQKVILMAJGL34D2HZKYHA3XMLI5T7ADHJC4KLI6N5F6",
+  "deposit": { "tx": "e00cffb5250e8e2a7e429630ab63e54454cf34bed0d67a855c13f8424ae9fc76", "amount": "100000000", "sharesMinted": "59963" },
+  "withdraw": { "tx": "dfdb57385123fcbdd0b89726b49657f95d99dd040d10423527c6430802d05f8f", "sharesBurned": "59963", "amountOut": "99998643" },
+  "decision": "cut",
+  "adr": "docs/adr/0001-cut-defindex-adapter.md"
+}

@@ -73,6 +73,7 @@ const ERRORS: Record<number, string> = {
   12: 'Threshold must not be negative', 13: 'Bad destination', 14: 'A beneficiaries rule needs 1 to 8 shares', 15: 'Label too long (32 bytes)', 18: 'Not a W-address of this vault',
   21: 'Nothing to claim', 22: 'Invalid spending policy', 23: 'Below the token minimum', 25: 'Too many payout routes (max 16)', 26: 'Sub-account is frozen',
   27: 'Over the per-transaction limit', 28: 'Over the period limit', 29: 'Destination not on the allow-list', 30: 'Not enough free balance',
+  31: 'No quarantined payment with this id',
 };
 export const explainError = (e: unknown): string => {
   const m = String((e as Error)?.message ?? e);

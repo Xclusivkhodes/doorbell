@@ -182,35 +182,92 @@ export function decodeTransfer(ev: rpc.Api.EventResponse | RawEvent): IncomingTr
 export async function findDeposits(
   server: rpc.Server,
   opts: { vaultId: string; tokens: string[]; startLedger: number; cursor: bigint; limit?: number },
-): Promise<{ deposits: Deposit[]; transfers: IncomingTransfer[]; latestLedger: number }> {
+): Promise<{ deposits: Deposit[]; transfers: IncomingTransfer[]; clawbacks: Clawback[]; latestLedger: number }> {
   const vault = Address.fromString(opts.vaultId).toScVal().toXDR('base64');
   const transfer = sym('transfer').toXDR('base64');
+  const clawback = sym('clawback').toXDR('base64');
   const out: IncomingTransfer[] = [];
+  const clawbacks: Clawback[] = [];
   let cursor: string | undefined;
   let latestLedger = 0;
   for (let page = 0; page < 20; page++) {
     // RPC allows up to 5 filters with up to 5 contract ids each.
     const filters = [];
     for (let i = 0; i < opts.tokens.length; i += 5) {
-      filters.push({ type: 'contract' as const, contractIds: opts.tokens.slice(i, i + 5), topics: [[transfer, '*', vault, '*']] });
+      filters.push({ type: 'contract' as const, contractIds: opts.tokens.slice(i, i + 5), topics: [[transfer, '*', vault, '*'], [clawback, vault, '*']] });
     }
-    if (filters.length === 0) return { deposits: [], transfers: [], latestLedger: (await server.getLatestLedger()).sequence };
+    if (filters.length === 0) return { deposits: [], transfers: [], clawbacks: [], latestLedger: (await server.getLatestLedger()).sequence };
     const req = { filters, limit: opts.limit ?? 200 };
     const res = await server.getEvents(cursor ? { ...req, cursor } : { ...req, startLedger: opts.startLedger });
     latestLedger = res.latestLedger;
     for (const e of res.events) {
       const t = decodeTransfer(e);
       if (t && t.to === opts.vaultId && t.muxedId !== undefined && t.eventId > opts.cursor && opts.tokens.includes(t.token)) out.push(t);
+      const c = decodeClawback(e);
+      if (c && c.from === opts.vaultId && c.eventId > opts.cursor && opts.tokens.includes(c.token)) clawbacks.push(c);
     }
     if (res.events.length < req.limit) break;
     cursor = res.cursor;
   }
   out.sort((a, b) => (a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0));
+  clawbacks.sort((a, b) => (a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0));
   return {
     transfers: out,
     deposits: out.map((t) => ({ eventId: t.eventId, token: t.token, subId: t.muxedId!, amount: t.amount })),
+    clawbacks,
     latestLedger,
   };
+}
+
+/** A SAC `clawback` event (topics: clawback, from, asset; data: i128 amount). */
+export interface Clawback {
+  id: string;
+  eventId: bigint;
+  ledger: number;
+  txHash: string;
+  token: string;
+  from: string;
+  amount: bigint;
+}
+
+export function decodeClawback(ev: rpc.Api.EventResponse | RawEvent): Clawback | undefined {
+  const e = 'type' in ev ? rawEvent(ev) : ev;
+  if (!e) return undefined;
+  const [t0, from] = e.topic;
+  if (!t0 || !from || t0.type !== 'scvSymbol' || String(scValToNative(t0)) !== 'clawback') return undefined;
+  if (e.value.type !== 'scvI128') return undefined;
+  return {
+    id: e.id,
+    eventId: packEventId(e.id),
+    ledger: e.ledger,
+    txHash: e.txHash,
+    token: e.contractId,
+    from: Address.fromScVal(from).toString(),
+    amount: BigInt(scValToNative(e.value) as bigint),
+  };
+}
+
+/**
+ * Which uncredited payments a clawback took. The vault only checks aggregate
+ * solvency, so without this the shortfall would land on whichever payments
+ * happen to be credited last (innocent later payers; seen live in the first
+ * drill run). The keeper attributes each clawback of the vault's balance to
+ * the uncredited payments in the same token that arrived *before* it, newest
+ * first, until the clawed amount is covered, and quarantines those instead.
+ * A clawback of funds that were already credited is not attributed here (the
+ * vault is then short; see docs/security.md).
+ */
+export function attributeClawbacks(deposits: Deposit[], clawbacks: Pick<Clawback, 'eventId' | 'token' | 'amount'>[]): Set<bigint> {
+  const hit = new Set<bigint>();
+  for (const c of clawbacks) {
+    let left = c.amount;
+    const before = deposits.filter((d) => d.token === c.token && d.eventId < c.eventId && !hit.has(d.eventId));
+    for (let i = before.length - 1; i >= 0 && left > 0n; i--) {
+      hit.add(before[i]!.eventId);
+      left -= before[i]!.amount;
+    }
+  }
+  return hit;
 }
 
 /** The ledger an RPC event id (packed u128) belongs to: TOID = ledger << 32 | tx << 12 | op. */

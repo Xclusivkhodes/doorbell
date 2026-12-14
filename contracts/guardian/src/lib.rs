@@ -304,6 +304,15 @@ impl Guardian {
         Ok(pending.new_primary)
     }
 
+    // ---- upkeep ----
+
+    /// Permissionless TTL upkeep: keeps the guardian's instance (primary,
+    /// recovery key, pending recovery) and code alive while it sits idle, so
+    /// a recovery years later never starts by restoring archived state.
+    pub fn extend_ttl(env: Env) {
+        bump(&env);
+    }
+
     // ---- views ----
 
     pub fn primary(env: Env) -> Address {
