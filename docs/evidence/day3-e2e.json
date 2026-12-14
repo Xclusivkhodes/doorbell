@@ -1,142 +1,142 @@
 {
   "vault-live": {
-    "at": "2026-12-14T16:54:44.401Z",
+    "at": "2026-12-14T17:55:04.270Z",
     "result": "PASS",
     "setup": {
-      "vault": "CCCSAMVOXPC4WXU6TJS6NDRUJUSTBYFDEKWVIXNADHCQO4H4Z5YYIFJK",
-      "vaultDeployTx": "c6e82f3dfc1b82cb79aeab6a4728ae42a202fad2e4379562b76fdf9c41c81738",
-      "w": "WCCSAMVOXPC4WXU6TJS6NDRUJUSTBYFDEKWVIXNADHCQO4H4Z5YYIAAAAAAAAAAAAISRC",
+      "vault": "CDCXCZYE6TU5H6Q7PRGMCVFVXJVETFHK5EISBGHZB46JV6WWTGP653JB",
+      "vaultDeployTx": "5aa9164143db5d778e108f108f1281a6692069159bb8c01f03e9bcdbec30e7a7",
+      "w": "WDCXCZYE6TU5H6Q7PRGMCVFVXJVETFHK5EISBGHZB46JV6WWTGP64AAAAAAAAAAAAK7XW",
       "subs": {
         "ama": "2",
         "save": "1"
       },
       "registerTxs": [
-        "b661fe7fc325422168e55faf3c078a8badcda30213011ff5678d56c2da77fefe",
-        "bf5bfb20c2ca6b4f3e2d79435bfdb85af8d3f69d16487d64c3f19c414aa1746e"
+        "ff71176036dd26855049be776eec9ea0b76715fa92c9f6fb5582bb9aa797a3e7",
+        "08639413bf54b5fc327db771ecf5dc5b6035073f44a16514f913558026a089a8"
       ]
     },
     "keeper path: W payment credited, 25% split to savings": {
       "ok": true,
-      "payment": "f53e3781e68abb8a6d08e6c6735751c4935548d6768d696e5e53f9b6686062a9",
-      "eventId": "115268409501396084941914112",
+      "payment": "044d9c9f4d6ee304242cb25e65f1fbe87a7f71191c135ab2b806783827ae60e6",
+      "eventId": "115281764944017489727062016",
       "credit": {
-        "hash": "9be8c2a9ad54e727311bd62277f7da7a5a18a4a5e56fe0753c8b2defee41d37d",
+        "hash": "deae853750b839637b3112dd2ec17a92c112ba1d89b1b0b12c31f63a72150b5b",
         "status": "SUCCESS",
-        "ledger": 6248714,
-        "feeCharged": "687080",
+        "ledger": 6249438,
+        "feeCharged": "697818",
         "contractEvents": 2,
         "contractEventBytes": 612,
         "envelopeBytes": 1444,
-        "url": "https://stellar.expert/explorer/testnet/tx/9be8c2a9ad54e727311bd62277f7da7a5a18a4a5e56fe0753c8b2defee41d37d"
+        "url": "https://stellar.expert/explorer/testnet/tx/deae853750b839637b3112dd2ec17a92c112ba1d89b1b0b12c31f63a72150b5b"
       }
     },
     "atomic deposit(MuxedAddress): rules run in the sender tx, cursor untouched": {
       "ok": true,
       "deposit": {
-        "hash": "dc3578bc443f8690e693f9c472114749ff3fc422b3f28935743ab9d8556c64cf",
+        "hash": "7b8aaca627088b37d325db7913ac8f8102579af74cc8b75a092c94fef5d2a014",
         "status": "SUCCESS",
-        "ledger": 6248715,
-        "feeCharged": "13902",
+        "ledger": 6249439,
+        "feeCharged": "13908",
         "resources": {
-          "instructions": 1700176,
+          "instructions": 1720841,
           "diskReadBytes": 144,
           "writeBytes": 916,
           "readOnlyEntries": 4,
           "readWriteEntries": 5,
-          "minResourceFee": "18900"
+          "minResourceFee": "18906"
         },
         "contractEvents": 3,
         "contractEventBytes": 800,
         "envelopeBytes": 1504,
-        "url": "https://stellar.expert/explorer/testnet/tx/dc3578bc443f8690e693f9c472114749ff3fc422b3f28935743ab9d8556c64cf"
+        "url": "https://stellar.expert/explorer/testnet/tx/7b8aaca627088b37d325db7913ac8f8102579af74cc8b75a092c94fef5d2a014"
       }
     },
     "unknown sub id -> house account (id 0)": {
       "ok": true,
-      "payment": "193df2c09340a5e16bfd739679ab2694b40a99123eba4851e7d3aade112221f5",
+      "payment": "30b21df65727e308939db78271d2ac47df808c323a0e7329b6eda09224ee2834",
       "credit": {
-        "hash": "f603b735d7ea30dc6ca720ebd5812c822b2e9d0eb9357c7d64bf592c683244f7",
+        "hash": "e4b5493e2162bef86ff8ee0c3b9fcd3e15e7b6ea68a088b11067960e0f8bd9b2",
         "status": "SUCCESS",
-        "ledger": 6248718,
-        "feeCharged": "261373",
+        "ledger": 6249442,
+        "feeCharged": "265374",
         "resources": {
-          "instructions": 1338991,
+          "instructions": 1357460,
           "diskReadBytes": 0,
           "writeBytes": 832,
           "readOnlyEntries": 4,
           "readWriteEntries": 3,
-          "minResourceFee": "303959"
+          "minResourceFee": "308559"
         },
         "contractEvents": 2,
         "contractEventBytes": 452,
         "envelopeBytes": 1660,
-        "url": "https://stellar.expert/explorer/testnet/tx/f603b735d7ea30dc6ca720ebd5812c822b2e9d0eb9357c7d64bf592c683244f7"
+        "url": "https://stellar.expert/explorer/testnet/tx/e4b5493e2162bef86ff8ee0c3b9fcd3e15e7b6ea68a088b11067960e0f8bd9b2"
       }
     },
     "dust below min_credit skipped, cursor advanced, kept as slack": {
       "ok": true,
-      "payment": "e9401e02a18e1de2b365838fd255e152ed5a5812f037e97f0d3052c213089b8e",
-      "credit": "f603b735d7ea30dc6ca720ebd5812c822b2e9d0eb9357c7d64bf592c683244f7"
+      "payment": "011d2a248639d05d028f7885e4be015d5fd4b5d0a9bcc61182a13e61d7df1c85",
+      "credit": "e4b5493e2162bef86ff8ee0c3b9fcd3e15e7b6ea68a088b11067960e0f8bd9b2"
     },
     "replayed event id rejected on-chain": {
       "ok": true,
       "tx": {
-        "hash": "1ed57d078212c0d270e84950abd1b25925b0b59b30b21eeb585c66083b7a26db",
+        "hash": "eb43708e12fd1499c4fdc50d3549d6919dac9e32da4aae34a6b884d21c656580",
         "status": "FAILED",
-        "ledger": 6248719,
-        "feeCharged": "9138",
+        "ledger": 6249443,
+        "feeCharged": "9144",
         "envelopeBytes": 1156,
         "resultCode": "txFailed",
         "opResult": "invokeHostFunctionTrapped",
-        "url": "https://stellar.expert/explorer/testnet/tx/1ed57d078212c0d270e84950abd1b25925b0b59b30b21eeb585c66083b7a26db"
+        "url": "https://stellar.expert/explorer/testnet/tx/eb43708e12fd1499c4fdc50d3549d6919dac9e32da4aae34a6b884d21c656580"
       }
     },
     "over-credit (1000 XLM claimed for a 1 XLM payment) rejected on-chain; honest credit then succeeds": {
       "ok": true,
-      "payment": "5c4cbae74d252f4ef4d292c22f260034fc1043fcd0e503a6212ac28f110365d0",
+      "payment": "3d177100b2544cc039fad331be0c262ab9d5d3110c1aac3636e65e3042c4ff1d",
       "overCredit": {
-        "hash": "8834c1eed19c7b49ca06be58285ec1f14767428ca04042933fc239bbcc1edab1",
+        "hash": "444324c1c39cf72a70d13621dd752e7a8a0e1aff9c6383561a89b7730f517fbc",
         "status": "FAILED",
-        "ledger": 6248721,
-        "feeCharged": "9138",
+        "ledger": 6249445,
+        "feeCharged": "9144",
         "envelopeBytes": 1156,
         "resultCode": "txFailed",
         "opResult": "invokeHostFunctionTrapped",
-        "url": "https://stellar.expert/explorer/testnet/tx/8834c1eed19c7b49ca06be58285ec1f14767428ca04042933fc239bbcc1edab1"
+        "url": "https://stellar.expert/explorer/testnet/tx/444324c1c39cf72a70d13621dd752e7a8a0e1aff9c6383561a89b7730f517fbc"
       },
       "honestCredit": {
-        "hash": "b08720d98ffd75dbbdf586611a0ec44b79b01ae96ef77a46a03432f50b2440e3",
+        "hash": "c55e146fd32f8d710bfe434b9b4d47407ded4dc673ed1d4977ee206753f5a69d",
         "status": "SUCCESS",
-        "ledger": 6248722,
-        "feeCharged": "11302",
+        "ledger": 6249446,
+        "feeCharged": "11308",
         "resources": {
-          "instructions": 1672894,
+          "instructions": 1691749,
           "diskReadBytes": 0,
           "writeBytes": 1036,
           "readOnlyEntries": 4,
           "readWriteEntries": 4,
-          "minResourceFee": "16233"
+          "minResourceFee": "16239"
         },
         "contractEvents": 2,
         "contractEventBytes": 612,
         "envelopeBytes": 1444,
-        "url": "https://stellar.expert/explorer/testnet/tx/b08720d98ffd75dbbdf586611a0ec44b79b01ae96ef77a46a03432f50b2440e3"
+        "url": "https://stellar.expert/explorer/testnet/tx/c55e146fd32f8d710bfe434b9b4d47407ded4dc673ed1d4977ee206753f5a69d"
       }
     },
     "non-keeper credit rejected on-chain; the real keeper then credits it": {
       "ok": true,
-      "payment": "8957dff06c65cd39083fa1447166e2f436c9d614a04e9ddbafd33588fb790ba1",
+      "payment": "8735a24f5ffaaf4c6d3d84158b870dc0e4437bf965da7e14ff7e447c7e870715",
       "tx": {
-        "hash": "653ccc96a64c4b4a1625a8ebad3c2e60d6205aba6bf59eefbba59c2b432171ad",
+        "hash": "eded60dd59003d929a0831773a173c263a5879c7702113cfb5e0bad4625c9624",
         "status": "FAILED",
-        "ledger": 6248725,
-        "feeCharged": "9138",
+        "ledger": 6249449,
+        "feeCharged": "9144",
         "envelopeBytes": 1156,
         "resultCode": "txFailed",
         "opResult": "invokeHostFunctionTrapped",
-        "url": "https://stellar.expert/explorer/testnet/tx/653ccc96a64c4b4a1625a8ebad3c2e60d6205aba6bf59eefbba59c2b432171ad"
+        "url": "https://stellar.expert/explorer/testnet/tx/eded60dd59003d929a0831773a173c263a5879c7702113cfb5e0bad4625c9624"
       },
-      "keeperCredit": "28b5c69d0e5f0d817afb6da9d71be15c3e8ec70a3052a5ef8b4c1711ad3a5660"
+      "keeperCredit": "320792f4e29980e866a40b75088d03b21f6c41323cac78ca6820893a45a79c03"
     },
     "solvency: liabilities == sum of internal balances; slack == only the skipped dust": {
       "ok": true,

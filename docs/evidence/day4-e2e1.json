@@ -1,0 +1,839 @@
+{
+  "E2E1": {
+    "result": "PASS",
+    "at": "2026-12-14T17:53:30.262Z",
+    "setup": {
+      "vault": "CCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UZSJI",
+      "vaultDeployTx": "0e35dc0ab3ca776faee48c09b396de73294e8f35011e1f84cf6e50a72f7b9abc",
+      "usdcAllowTx": "8cdba034e0a1c1804bce44429cdcec2dce1bb1aa7720d7f4c99c3d6bd295465d",
+      "usdcPurchaseTx": "3caf86704841a60437be66701b2ab3fc1f5683e108c6966ec68161130073760f",
+      "subs": {
+        "save": {
+          "id": "1",
+          "w": "WCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UYAAAAAAAAAAAAHS32",
+          "registerTx": "22968b5302ab04a01f65b41419776e5bff698e93a93b72943d0bf86448d81c15"
+        },
+        "ama": {
+          "id": "2",
+          "w": "WCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UYAAAAAAAAAAAAKDI2",
+          "registerTx": "7ee1af881ecad09bee807678866a4a500b10eec54630d339c117165b0f1aed8b"
+        },
+        "kofi": {
+          "id": "3",
+          "w": "WCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UYAAAAAAAAAAAAOTZ2",
+          "registerTx": "c00d6d93cfe46e73571aea0c12f2357f8f24effc677509ee7a3392ca76c8803b"
+        },
+        "remit": {
+          "id": "4",
+          "w": "WCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UYAAAAAAAAAAAARAO2",
+          "registerTx": "f5e6ba3f886a37b4b4ee9352dd42247da4d4d2610ab0ca234001e51d24c733fd"
+        }
+      },
+      "unknownW": "WCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UYAAAAAAAAAAD45PHK",
+      "amaPolicy": {
+        "perTxMax": "500000000",
+        "periodMax": "800000000",
+        "periodSecs": "3600",
+        "allowedDests": [
+          "GCIK7U5QORPH4V22TAMKIUENGSR3XTZTIQ5NMOBSDFQNCNBEIRAODBE5",
+          "GC33U473OAZNGLNGJRK47FL5ULUM5S2LMIEOJQL7CMCJ7MKX6SQFT2CT"
+        ]
+      }
+    },
+    "payments": {
+      "b4195055aad98bdf1be81d9e6e6bd07dcde843169730ffcdc9df88ab460e9042": "XLM 300000000 -> sub 2",
+      "60b54c9a041733c9faf3918198e9fed325af992b27a43d11dcff84598e9b01c8": "USDC 200000000 -> sub 4",
+      "c6350cc235e6ce37e9c3601d50c995763a4c3101b0717750d734ea19e0bae640": "XLM 250000000 -> sub 2",
+      "96126920a7f89557ee03c17579343accd682a6fa363c4c2bb9e2d00e62c58df7": "XLM 200000000 -> sub 2",
+      "a32f890857a1b9b2be2b321c35b7cf8725eaa846e3378eb3317f67e8f5e41a17": "USDC 130000000 -> sub 4",
+      "64866e7e02624e2f156c3723539a47edb000c10090e33296706acaa2014cd5cd": "XLM 350000000 -> sub 2",
+      "2136cccefb5dcef93cf5115952b82b27ce1040e1d96e2e105e0b4efc2fce6bab": "XLM 150000000 -> sub 2",
+      "b3f8d05b7e02c2852d7fbd0adeecc62d65cc71cc7ef7cd12e7efb56b50f6e0bf": "XLM 250000000 -> sub 3",
+      "0ebbaa5dd1fa698522f2a6fd39c70f4af8de43da20112c86f608eafaa0901276": "XLM 180000000 -> sub 3",
+      "38ccef0877de7a3b467dbd44008e86f2ff684207ded169df4c3147b9196ae008": "XLM 110000000 -> sub 3",
+      "2b9411dabbc9cf7f2b7a31f8c1e5140fcfea10a5551a22c94053b8540a0a642d": "XLM 40000000 -> sub 999",
+      "1351d834630a5dcfaa85f156b6008eac7b45e3f68161e3b2cd4a7c5cfe6877e5": "XLM 90000000 -> sub 3",
+      "885e2d91c4e8e77d88ebeed0aaa07c8465eeee8e761f89fe040a26a840801385": "XLM 60000000 -> sub 1",
+      "8b71c21e0f745f75e4d807d02911f323999034167e2cfc3e0066461f5f5eb4d2": "XLM 70000000 -> sub 1"
+    },
+    "keeper credits all 14 payments in batches of 10": {
+      "ok": true,
+      "credits": [
+        {
+          "hash": "2525dd1d6fdac3be1d040e3abff74d0b3f1e5c59f5b36727faf4c8d625dcf7dd",
+          "status": "SUCCESS",
+          "ledger": 6249355,
+          "feeCharged": "2013977",
+          "resources": {
+            "instructions": 10553729,
+            "diskReadBytes": 288,
+            "writeBytes": 2852,
+            "readOnlyEntries": 7,
+            "readWriteEntries": 13,
+            "minResourceFee": "2315891"
+          },
+          "contractEvents": 26,
+          "contractEventBytes": 7248,
+          "envelopeBytes": 5576,
+          "url": "https://stellar.expert/explorer/testnet/tx/2525dd1d6fdac3be1d040e3abff74d0b3f1e5c59f5b36727faf4c8d625dcf7dd"
+        },
+        {
+          "hash": "2e463b4327dad55c0b89ff0e6dd1e3723bc73da69dd765aec765a4d51a920c6f",
+          "status": "SUCCESS",
+          "ledger": 6249356,
+          "feeCharged": "277037",
+          "resources": {
+            "instructions": 3328762,
+            "diskReadBytes": 144,
+            "writeBytes": 1748,
+            "readOnlyEntries": 5,
+            "readWriteEntries": 7,
+            "minResourceFee": "320590"
+          },
+          "contractEvents": 5,
+          "contractEventBytes": 1628,
+          "envelopeBytes": 2772,
+          "url": "https://stellar.expert/explorer/testnet/tx/2e463b4327dad55c0b89ff0e6dd1e3723bc73da69dd765aec765a4d51a920c6f"
+        }
+      ],
+      "batches": 2,
+      "eventsPerTx": [
+        26,
+        5
+      ],
+      "cursorAfter": "115280233864224187462189056"
+    },
+    "books: after keeper": {
+      "house.XLM": {
+        "chain": {
+          "free": "40000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "40000000",
+          "locked": "0"
+        }
+      },
+      "save.XLM": {
+        "chain": {
+          "free": "380000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "380000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "875000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "875000000",
+          "locked": "0"
+        }
+      },
+      "kofi.XLM": {
+        "chain": {
+          "free": "300000000",
+          "locked": "157500000"
+        },
+        "model": {
+          "free": "300000000",
+          "locked": "157500000"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "125000000",
+          "125000000"
+        ],
+        "coldXlm": [
+          "172500000",
+          "172500000"
+        ],
+        "familyUsdcClaim": [
+          "33000000",
+          "33000000"
+        ]
+      }
+    },
+    "balances match the independent rule model (5 subs x 2 tokens + payouts + claim)": {
+      "ok": true
+    },
+    "restarted keeper (new instance, no local state) finds nothing to credit": {
+      "ok": true,
+      "scannedFrom": 6249354,
+      "cursor": "115280233864224187462189056"
+    },
+    "books: after race": {
+      "house.XLM": {
+        "chain": {
+          "free": "40000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "40000000",
+          "locked": "0"
+        }
+      },
+      "save.XLM": {
+        "chain": {
+          "free": "404000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "404000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "959000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "959000000",
+          "locked": "0"
+        }
+      },
+      "kofi.XLM": {
+        "chain": {
+          "free": "300000000",
+          "locked": "157500000"
+        },
+        "model": {
+          "free": "300000000",
+          "locked": "157500000"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "137000000",
+          "137000000"
+        ],
+        "coldXlm": [
+          "172500000",
+          "172500000"
+        ],
+        "familyUsdcClaim": [
+          "33000000",
+          "33000000"
+        ]
+      }
+    },
+    "two keepers racing on the same 3 payments: credited exactly once": {
+      "ok": true,
+      "setKeepersTx": "183ce1216c5ed88ce07ac5a9fdf650578d69d0611bb5e9c0aa7ba6dca6b786b0",
+      "payments": [
+        "b532d8088a432c0766cb8c8c33ae350571bb736d6799b2e1fa3316402081dc19",
+        "a34233085b0f740b20e038ace1de9ffe4d0cd496df133f6172329983f43db08e",
+        "c6c30b1358e79966d38418468840ab587692a8974aef320bf05e4a15873a01a9"
+      ],
+      "keeperA": {
+        "found": 3,
+        "credited": 0,
+        "raced": true,
+        "txs": [
+          {
+            "hash": "ca0594cc79970f568c65ed9c65ef63dca7173f26d737a83a39bfbd15c99b5ab8",
+            "status": "FAILED",
+            "ledger": 6249361,
+            "feeCharged": "15509",
+            "resources": {
+              "instructions": 3854487,
+              "diskReadBytes": 144,
+              "writeBytes": 1508,
+              "readOnlyEntries": 3,
+              "readWriteEntries": 6,
+              "minResourceFee": "26973"
+            },
+            "envelopeBytes": 2156,
+            "resultCode": "txFailed",
+            "opResult": "invokeHostFunctionTrapped",
+            "url": "https://stellar.expert/explorer/testnet/tx/ca0594cc79970f568c65ed9c65ef63dca7173f26d737a83a39bfbd15c99b5ab8"
+          }
+        ]
+      },
+      "keeperB": {
+        "found": 3,
+        "credited": 3,
+        "raced": false,
+        "txs": [
+          {
+            "hash": "5ead8d5ce81beed772ad2c8fa9478fc49854f7ebf75ccd7144e4f7cf151fd6ac",
+            "status": "SUCCESS",
+            "ledger": 6249361,
+            "feeCharged": "21388",
+            "resources": {
+              "instructions": 3854789,
+              "diskReadBytes": 144,
+              "writeBytes": 1508,
+              "readOnlyEntries": 3,
+              "readWriteEntries": 6,
+              "minResourceFee": "26973"
+            },
+            "contractEvents": 9,
+            "contractEventBytes": 2400,
+            "envelopeBytes": 2156,
+            "url": "https://stellar.expert/explorer/testnet/tx/5ead8d5ce81beed772ad2c8fa9478fc49854f7ebf75ccd7144e4f7cf151fd6ac"
+          }
+        ]
+      }
+    },
+    "books: after CLI": {
+      "house.XLM": {
+        "chain": {
+          "free": "40000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "40000000",
+          "locked": "0"
+        }
+      },
+      "save.XLM": {
+        "chain": {
+          "free": "424000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "424000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "959000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "959000000",
+          "locked": "0"
+        }
+      },
+      "kofi.XLM": {
+        "chain": {
+          "free": "300000000",
+          "locked": "157500000"
+        },
+        "model": {
+          "free": "300000000",
+          "locked": "157500000"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "137000000",
+          "137000000"
+        ],
+        "coldXlm": [
+          "172500000",
+          "172500000"
+        ],
+        "familyUsdcClaim": [
+          "33000000",
+          "33000000"
+        ]
+      }
+    },
+    "keeper daemon CLI: a zero-amount W transfer is skipped and the next payment is credited in the same batch; a restarted run credits nothing": {
+      "ok": true,
+      "payment": "8692ab15b0764d7ce1e5488727238f2685268ab72e87cf8189d9448877e2340c",
+      "zeroAmountPayment": "1ad729dc0bdf7f459005767e8e24bb42ad228b35763eb5702287956c95d5a70f",
+      "creditTx": "be0b5cafa3ea3f749e938216af3c2faf784a1a99f3466b78017e2534e003d168",
+      "run1": [
+        "2026-12-14T17:47:49.530Z keeper GDKCSXKURVJGFMRIQAR75K2AYVZEKSLG2O3FLFDSEZBGHMXDCVTTPZSU vault CCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UZSJI batch 10 floor ledger 6249338",
+        "2026-12-14T17:47:54.100Z credited 2 {\"hash\":\"be0b5cafa3ea3f749e938216af3c2faf784a1a99f3466b78017e2534e003d168\",\"lastEventId\":\"115280399884903258662109184\"}",
+        "2026-12-14T17:47:54.170Z   SUCCESS https://stellar.expert/explorer/testnet/tx/be0b5cafa3ea3f749e938216af3c2faf784a1a99f3466b78017e2534e003d168",
+        "2026-12-14T17:47:54.170Z cursor 0026840796821000192-0000000000 -> 0026840809705877504-0000000000 (2/2 credited)"
+      ],
+      "run2": [
+        "2026-12-14T17:47:55.051Z keeper GDKCSXKURVJGFMRIQAR75K2AYVZEKSLG2O3FLFDSEZBGHMXDCVTTPZSU vault CCUA3F6LTJT7KEKRVCER3QHDWFZL5FSKKFOQZRGJAJ3R55H4EM7UZSJI batch 10 floor ledger 6249338"
+      ]
+    },
+    "books: after withdraw": {
+      "house.XLM": {
+        "chain": {
+          "free": "40000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "40000000",
+          "locked": "0"
+        }
+      },
+      "save.XLM": {
+        "chain": {
+          "free": "424000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "424000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "859000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "859000000",
+          "locked": "0"
+        }
+      },
+      "kofi.XLM": {
+        "chain": {
+          "free": "300000000",
+          "locked": "157500000"
+        },
+        "model": {
+          "free": "300000000",
+          "locked": "157500000"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "137000000",
+          "137000000"
+        ],
+        "coldXlm": [
+          "172500000",
+          "172500000"
+        ],
+        "familyUsdcClaim": [
+          "33000000",
+          "33000000"
+        ]
+      }
+    },
+    "owner withdraws 10 XLM within policy": {
+      "ok": true,
+      "hash": "097efe2feffc21be9b4388e630f6fe1450e4ef2c234671c6f99311a5c1c1ce8b",
+      "status": "SUCCESS",
+      "ledger": 6249365,
+      "feeCharged": "277405",
+      "resources": {
+        "instructions": 1426380,
+        "diskReadBytes": 144,
+        "writeBytes": 924,
+        "readOnlyEntries": 4,
+        "readWriteEntries": 5,
+        "minResourceFee": "322016"
+      },
+      "contractEvents": 2,
+      "contractEventBytes": 432,
+      "envelopeBytes": 1272,
+      "url": "https://stellar.expert/explorer/testnet/tx/097efe2feffc21be9b4388e630f6fe1450e4ef2c234671c6f99311a5c1c1ce8b"
+    },
+    "over per_tx_max (51 > 50 XLM) rejected on-chain": {
+      "ok": true,
+      "hash": "443570c01b5b16ca431f965e500b322e57ae918df7d50113f3a5e107ae1e6b06",
+      "status": "FAILED",
+      "ledger": 6249366,
+      "feeCharged": "12389",
+      "envelopeBytes": 1272,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/443570c01b5b16ca431f965e500b322e57ae918df7d50113f3a5e107ae1e6b06"
+    },
+    "destination not on allowed_dests rejected on-chain": {
+      "ok": true,
+      "hash": "28349996cb2095b6f37a4f991e41f5a5c7a3adbad6cee628741747f2cec8e092",
+      "status": "FAILED",
+      "ledger": 6249367,
+      "feeCharged": "12389",
+      "envelopeBytes": 1272,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/28349996cb2095b6f37a4f991e41f5a5c7a3adbad6cee628741747f2cec8e092"
+    },
+    "period cap (50 + 31 > 80 XLM per hour) rejected on-chain, with enough free balance": {
+      "ok": true,
+      "secondWithdraw": {
+        "hash": "9ff9e9de4c05a70888c74eb164564c903c494fbdb54a347e6c62393f2102d595",
+        "status": "SUCCESS",
+        "ledger": 6249368,
+        "feeCharged": "12466",
+        "resources": {
+          "instructions": 1450648,
+          "diskReadBytes": 144,
+          "writeBytes": 924,
+          "readOnlyEntries": 4,
+          "readWriteEntries": 5,
+          "minResourceFee": "17335"
+        },
+        "contractEvents": 2,
+        "contractEventBytes": 432,
+        "envelopeBytes": 1272,
+        "url": "https://stellar.expert/explorer/testnet/tx/9ff9e9de4c05a70888c74eb164564c903c494fbdb54a347e6c62393f2102d595"
+      },
+      "spentInWindow": "500000000",
+      "freeBalance": "459000000",
+      "rejected": {
+        "hash": "08f273bb9bb16e8689dcb010d423cfd4f8a0236dd459b924bc363153aa9c2726",
+        "status": "FAILED",
+        "ledger": 6249369,
+        "feeCharged": "12389",
+        "envelopeBytes": 1272,
+        "resultCode": "txFailed",
+        "opResult": "invokeHostFunctionTrapped",
+        "url": "https://stellar.expert/explorer/testnet/tx/08f273bb9bb16e8689dcb010d423cfd4f8a0236dd459b924bc363153aa9c2726"
+      }
+    },
+    "owner tightens alone (hand-built owner-only tx); loosening alone fails on-chain; loosening with the admin co-signing works": {
+      "ok": true,
+      "tightenOwnerOnly": {
+        "hash": "6db326a0772253dbc5a6156fccc24b24fe9352f2ba1932023cb67b7797d69896",
+        "status": "SUCCESS",
+        "ledger": 6249370,
+        "feeCharged": "6182",
+        "contractEvents": 1,
+        "contractEventBytes": 124,
+        "envelopeBytes": 1016,
+        "url": "https://stellar.expert/explorer/testnet/tx/6db326a0772253dbc5a6156fccc24b24fe9352f2ba1932023cb67b7797d69896"
+      },
+      "loosenOwnerOnly": {
+        "hash": "e3001676a6d82a899d03791e8930663a9c1fe0b3f174fc6d9431f16441950aa8",
+        "status": "FAILED",
+        "ledger": 6249371,
+        "feeCharged": "7640",
+        "envelopeBytes": 1156,
+        "resultCode": "txFailed",
+        "opResult": "invokeHostFunctionTrapped",
+        "url": "https://stellar.expert/explorer/testnet/tx/e3001676a6d82a899d03791e8930663a9c1fe0b3f174fc6d9431f16441950aa8"
+      },
+      "loosenOwnerPlusGuardian": {
+        "hash": "4e16ed9581e2d8afb91011eedaeaa21cb7f1695e0516d06a79867b78840e1147",
+        "status": "SUCCESS",
+        "ledger": 6249372,
+        "feeCharged": "10801",
+        "resources": {
+          "instructions": 2559554,
+          "diskReadBytes": 144,
+          "writeBytes": 940,
+          "readOnlyEntries": 5,
+          "readWriteEntries": 2,
+          "minResourceFee": "15752"
+        },
+        "contractEvents": 1,
+        "contractEventBytes": 124,
+        "envelopeBytes": 1824,
+        "url": "https://stellar.expert/explorer/testnet/tx/4e16ed9581e2d8afb91011eedaeaa21cb7f1695e0516d06a79867b78840e1147"
+      }
+    },
+    "books: after house": {
+      "save.XLM": {
+        "chain": {
+          "free": "424000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "424000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "459000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "459000000",
+          "locked": "0"
+        }
+      },
+      "kofi.XLM": {
+        "chain": {
+          "free": "300000000",
+          "locked": "167500000"
+        },
+        "model": {
+          "free": "300000000",
+          "locked": "167500000"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "137000000",
+          "137000000"
+        ],
+        "coldXlm": [
+          "602500000",
+          "602500000"
+        ],
+        "familyUsdcClaim": [
+          "33000000",
+          "33000000"
+        ]
+      }
+    },
+    "admin reassigns the unknown-id payment from house to kofi; kofi rules run": {
+      "ok": true,
+      "hash": "03adfb8d274f8d8fb99a33bb57970e4a183ef92b097f15beb7e4f629cd926955",
+      "status": "SUCCESS",
+      "ledger": 6249373,
+      "feeCharged": "18188",
+      "resources": {
+        "instructions": 3420578,
+        "diskReadBytes": 288,
+        "writeBytes": 1068,
+        "readOnlyEntries": 7,
+        "readWriteEntries": 6,
+        "minResourceFee": "23379"
+      },
+      "contractEvents": 3,
+      "contractEventBytes": 780,
+      "envelopeBytes": 1668,
+      "url": "https://stellar.expert/explorer/testnet/tx/03adfb8d274f8d8fb99a33bb57970e4a183ef92b097f15beb7e4f629cd926955"
+    },
+    "USDC beneficiary without a trustline got a claim; after changeTrust it claims the exact amount": {
+      "ok": true,
+      "claimAmount": "33000000",
+      "changeTrust": "9fb588a04c289f9607a0e2134e2aa789ccc704af09b64b1727c66f28ff1c1e68",
+      "claim": {
+        "hash": "d52a801bc24f79637567310e9feeb8b2f405f487a775723b0155aaa0b2847903",
+        "status": "SUCCESS",
+        "ledger": 6249375,
+        "feeCharged": "10576",
+        "resources": {
+          "instructions": 1112532,
+          "diskReadBytes": 116,
+          "writeBytes": 480,
+          "readOnlyEntries": 3,
+          "readWriteEntries": 4,
+          "minResourceFee": "15455"
+        },
+        "contractEvents": 2,
+        "contractEventBytes": 460,
+        "envelopeBytes": 1084,
+        "url": "https://stellar.expert/explorer/testnet/tx/d52a801bc24f79637567310e9feeb8b2f405f487a775723b0155aaa0b2847903"
+      }
+    },
+    "locked tranche excluded from withdraw (on-chain), withdrawable after release_at": {
+      "ok": true,
+      "free": "300000000",
+      "locked": "167500000",
+      "releaseAt": "1797270788",
+      "rejected": {
+        "hash": "cdbca28dc0345d6f0d983611115db199947b5dc8a4402318da7a161f9c841809",
+        "status": "FAILED",
+        "ledger": 6249376,
+        "feeCharged": "10775",
+        "envelopeBytes": 1148,
+        "resultCode": "txFailed",
+        "opResult": "invokeHostFunctionTrapped",
+        "url": "https://stellar.expert/explorer/testnet/tx/cdbca28dc0345d6f0d983611115db199947b5dc8a4402318da7a161f9c841809"
+      },
+      "afterRelease": {
+        "hash": "0131422ba5fa7a698fa1999687828f984194181656c56149f4ed2f5989aa14f1",
+        "status": "SUCCESS",
+        "ledger": 6249431,
+        "feeCharged": "10814",
+        "resources": {
+          "instructions": 1314487,
+          "diskReadBytes": 144,
+          "writeBytes": 712,
+          "readOnlyEntries": 4,
+          "readWriteEntries": 4,
+          "minResourceFee": "15683"
+        },
+        "contractEvents": 2,
+        "contractEventBytes": 432,
+        "envelopeBytes": 1148,
+        "url": "https://stellar.expert/explorer/testnet/tx/0131422ba5fa7a698fa1999687828f984194181656c56149f4ed2f5989aa14f1"
+      }
+    },
+    "books: final": {
+      "save.XLM": {
+        "chain": {
+          "free": "424000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "424000000",
+          "locked": "0"
+        }
+      },
+      "save.USDC": {
+        "chain": {
+          "free": "165000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "165000000",
+          "locked": "0"
+        }
+      },
+      "ama.XLM": {
+        "chain": {
+          "free": "459000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "459000000",
+          "locked": "0"
+        }
+      },
+      "remit.USDC": {
+        "chain": {
+          "free": "132000000",
+          "locked": "0"
+        },
+        "model": {
+          "free": "132000000",
+          "locked": "0"
+        }
+      },
+      "external": {
+        "familyXlm": [
+          "137000000",
+          "137000000"
+        ],
+        "coldXlm": [
+          "602500000",
+          "602500000"
+        ],
+        "familyUsdcClaim": [
+          "0",
+          "0"
+        ]
+      }
+    },
+    "books: liabilities == internal balances + claims == tokens held (XLM and USDC)": {
+      "ok": true,
+      "XLM": {
+        "liabilities": "883000000",
+        "internal": "883000000",
+        "claims": "0",
+        "held": "883000000"
+      },
+      "USDC": {
+        "liabilities": "297000000",
+        "internal": "297000000",
+        "claims": "0",
+        "held": "297000000"
+      }
+    },
+    "fixtures": {
+      "vaultEvents": {
+        "token_allowed": 2,
+        "sub_registered": 4,
+        "rules_set": 4,
+        "moved": 10,
+        "payout_to_claim": 2,
+        "credited": 18,
+        "unattributed": 1,
+        "dust_skipped": 1,
+        "withdrawn": 3,
+        "policy_set": 2,
+        "house_assigned": 1,
+        "claimed": 1
+      },
+      "wTransfers": 19,
+      "guardianEvents": 4
+    }
+  }
+}

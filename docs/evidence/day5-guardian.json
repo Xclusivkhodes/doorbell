@@ -1,0 +1,121 @@
+{
+  "D5": {
+    "result": "PASS",
+    "at": "2026-12-14T17:56:34.239Z",
+    "setup": {
+      "guardian": "CBYTWT6BA7GKYVNEDC6W77CQH5LUVBIVEZ2MHEBMYDAJXLN4KYF2I4AY",
+      "wasmHash": "1e3c702869bd40509c7019ca934b74b32afec913b6f2fb870e4138283f3b7f10",
+      "deployTx": "91b8aafe048c35f40a0d170814c5158e3dcbe372b7da7febb097b8f3dd555a20",
+      "primary": "GBDN75PPJZUL2573YLZOE7HWBCGNBP7SGU4RQIFA2F2477MXNS2HUVST",
+      "newPrimary": "GB2P7YXEZEF6ZWUX3IZARAB46EZ5AVMNGHCKEMXFZPKERYU76B7BYKGB",
+      "delaySecs": 30
+    },
+    "wrong-context ML-DSA signature rejected on-chain": {
+      "ok": true,
+      "hash": "cc9c7a145f8bc9c05b9c8021461222e8372e64fde3b3ca109d282c8b33a7805e",
+      "status": "FAILED",
+      "ledger": 6249454,
+      "feeCharged": "14069",
+      "envelopeBytes": 3964,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/cc9c7a145f8bc9c05b9c8021461222e8372e64fde3b3ca109d282c8b33a7805e"
+    },
+    "valid ML-DSA signature cannot call set_primary (on-chain)": {
+      "ok": true,
+      "hash": "f37b324333fef505c673eb519eb7f0cdbe6a48751f27b2c87d22e9c3f31addd4",
+      "status": "FAILED",
+      "ledger": 6249455,
+      "feeCharged": "15080",
+      "envelopeBytes": 3956,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/f37b324333fef505c673eb519eb7f0cdbe6a48751f27b2c87d22e9c3f31addd4"
+    },
+    "ML-DSA start_recovery succeeds and sets a delayed pending recovery": {
+      "ok": true,
+      "hash": "fd2d00de2efa64aaf66c259f31c24159cdb9261244e91bc32b5cf24cc9abeb3f",
+      "status": "SUCCESS",
+      "ledger": 6249456,
+      "feeCharged": "180498",
+      "resources": {
+        "instructions": 3996018,
+        "diskReadBytes": 0,
+        "writeBytes": 2424,
+        "readOnlyEntries": 1,
+        "readWriteEntries": 2,
+        "minResourceFee": "210310"
+      },
+      "contractEvents": 1,
+      "contractEventBytes": 160,
+      "envelopeBytes": 3964,
+      "url": "https://stellar.expert/explorer/testnet/tx/fd2d00de2efa64aaf66c259f31c24159cdb9261244e91bc32b5cf24cc9abeb3f",
+      "readyAt": "1797270963"
+    },
+    "recovery key cannot cancel (cancel is primary-only, on-chain)": {
+      "ok": true,
+      "hash": "43647635c86fc2d96e38ce6042c3ddb6ce823c8fe2e526f1fb533c0e15b4d9ec",
+      "status": "FAILED",
+      "ledger": 6249457,
+      "feeCharged": "14905",
+      "envelopeBytes": 3876,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/43647635c86fc2d96e38ce6042c3ddb6ce823c8fe2e526f1fb533c0e15b4d9ec"
+    },
+    "finish_recovery before the delay rejected on-chain": {
+      "ok": true,
+      "hash": "eaba9cffc78b70b4e185ae1ee4e605a4043b88cf8deecdcc943f754bf99e0739",
+      "status": "FAILED",
+      "ledger": 6249458,
+      "feeCharged": "14905",
+      "envelopeBytes": 3876,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/eaba9cffc78b70b4e185ae1ee4e605a4043b88cf8deecdcc943f754bf99e0739"
+    },
+    "finish_recovery after the delay rotates the primary (same hand-built tx path)": {
+      "ok": true,
+      "hash": "61462a829a503542efab414cdafb0c5aff92de48870d30fb9a58d80218bc3e13",
+      "status": "SUCCESS",
+      "ledger": 6249465,
+      "feeCharged": "17001",
+      "contractEvents": 2,
+      "contractEventBytes": 268,
+      "envelopeBytes": 3876,
+      "url": "https://stellar.expert/explorer/testnet/tx/61462a829a503542efab414cdafb0c5aff92de48870d30fb9a58d80218bc3e13"
+    },
+    "old primary rejected on-chain after recovery": {
+      "ok": true,
+      "hash": "9ec7d3df20853abb26bf6c717a3731705842af42f65682ce36bbc2ada3591dc3",
+      "status": "FAILED",
+      "ledger": 6249466,
+      "feeCharged": "7433",
+      "envelopeBytes": 852,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/9ec7d3df20853abb26bf6c717a3731705842af42f65682ce36bbc2ada3591dc3"
+    },
+    "recovered primary administers the vault through the guardian": {
+      "ok": true,
+      "vault": "CDK2XSHVFD7L37AKHB7MVT5V5KAKJTTIIRROKUTEZVAOKOSOZ6GKQKKT",
+      "vaultDeployTx": "65ae921fc6abdf2fae58f60455051ecac2ac50665362a621c386dd40980ced25",
+      "hash": "9334b836fe981201f9350f55d4a28fe9326747e5356d1e3248c2f256feb03252",
+      "status": "SUCCESS",
+      "ledger": 6249468,
+      "feeCharged": "133474",
+      "resources": {
+        "instructions": 2245084,
+        "diskReadBytes": 144,
+        "writeBytes": 560,
+        "readOnlyEntries": 4,
+        "readWriteEntries": 2,
+        "minResourceFee": "157128"
+      },
+      "contractEvents": 1,
+      "contractEventBytes": 168,
+      "envelopeBytes": 1016,
+      "url": "https://stellar.expert/explorer/testnet/tx/9334b836fe981201f9350f55d4a28fe9326747e5356d1e3248c2f256feb03252"
+    }
+  }
+}
