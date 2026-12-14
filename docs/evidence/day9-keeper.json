@@ -1,0 +1,101 @@
+{
+  "quarantine": {
+    "ranAt": "2026-12-14T18:54:08.905Z",
+    "vaultId": "CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV",
+    "subId": "2",
+    "w": "WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAAJWJ6",
+    "asset": {
+      "code": "DBQ",
+      "issuer": "GCQET42U55OLFI4UO37FPPUFE6NVZJIG3JEBT4NRGCF5ARX7ETKZDDUT",
+      "sac": "CBIRL62PI6HNAFP6B75BJWZ53ZS5SVOSKNFULAQIXBTHHQB36WQOBW7X",
+      "flags": "AUTH_REVOCABLE|AUTH_CLAWBACK_ENABLED"
+    },
+    "frozenBeneficiary": "GA5FIHWERS46SSCHGKAFXY7EWNNDHZK3V32AQN3BV2QBI7IQOJSOGZDG",
+    "payments": {
+      "p1": {
+        "eventId": "0026844202730057728-0000000000",
+        "amount": "100 DBQ"
+      },
+      "p2": {
+        "eventId": "0026844211320016896-0000000000",
+        "amount": "50 DBQ"
+      },
+      "p3": {
+        "eventId": "0026844215614951424-0000000000",
+        "amount": "30 DBQ"
+      }
+    },
+    "keeperTxs": [
+      {
+        "hash": "1e6204efb8872f7b03cde03592e346c50f1df21461da4ebd0fd612cb4c4a9956",
+        "status": "SUCCESS"
+      },
+      {
+        "hash": "db782eb400a42dc054c96195f95d84f180e527d68521f92660244f4ff9c2173b",
+        "status": "SUCCESS"
+      }
+    ],
+    "quarantineTx": "1e6204efb8872f7b03cde03592e346c50f1df21461da4ebd0fd612cb4c4a9956",
+    "tx": {
+      "issuerFlags": "e10e0c9ad4a482c6c579572915a1d1f95d5f2c417383a20ad21343248617090c",
+      "trustlines": "d4936c38503b157aa05330125c938cb71e95d29d718bd3b1795453f983f0f52c",
+      "sacDeploy": "ab38218093d5083dca3476571cf94fe8654da455881c4ff17ecf8b5beacac6ed",
+      "allowToken": "6afed4ad7362fd7f130225919748e32027a86daf90177e2a44b287281b069f90",
+      "registerSub": "96e0f50f4745f16c7dfcaee4a0cdb4414bd5507c576d89a22a5ff1858d091236",
+      "freezeBeneficiary": "5a5c27cc74f61845735b7106e3cf936f91ef0eb462526f80d806870c53ef964d",
+      "p1": "a52a2dfa611bce9d602facd38b0d1f63c582e75436dd41627f4947bb39f08ae8",
+      "clawback": "b38c5cf90d0616578fd4485528773b21f7dd391ff538280c8ca37b21485ab409",
+      "p2": "d4f06ce950dece14e7e6d6a874d7b5a38a858d4a43807bf6a6948b4f92918ace",
+      "p3": "c8b86d5effe99c146cf89a228783f21a19ea8584e0009931c19b0bc7f6236d24",
+      "release": "8991b0ca4338407d2f6cb742e2d60f697d2a5206871fc910fed56a2d9b154373"
+    },
+    "checks": {
+      "P1 (clawed back) quarantined, reason 100 (attributed from the SAC clawback event)": {
+        "ok": true,
+        "detail": {
+          "hash": "1e6204efb8872f7b03cde03592e346c50f1df21461da4ebd0fd612cb4c4a9956"
+        }
+      },
+      "P2 and P3 credited in the same keeper pass": {
+        "ok": true,
+        "detail": {}
+      },
+      "cursor moved past all three": {
+        "ok": true,
+        "detail": {
+          "cursor": "0026844215614951424-0000000000"
+        }
+      },
+      "quarantine entry on-chain": {
+        "ok": true,
+        "detail": {
+          "amount": "1000000000",
+          "reason": 100,
+          "sub_id": "2",
+          "token": "CBIRL62PI6HNAFP6B75BJWZ53ZS5SVOSKNFULAQIXBTHHQB36WQOBW7X"
+        }
+      },
+      "frozen beneficiary share became a claim (25% of 80 = 20)": {
+        "ok": true,
+        "detail": {
+          "claim": "200000000"
+        }
+      },
+      "releasing 41 (more than is left) is refused: #6 Insolvent": {
+        "ok": true,
+        "detail": {
+          "code": 6
+        }
+      },
+      "after release: free 90, claims 30, liabilities 120 = vault balance (slack 0)": {
+        "ok": true,
+        "detail": {
+          "free": "900000000",
+          "claim2": "300000000",
+          "liab": "1200000000",
+          "slack": "0"
+        }
+      }
+    }
+  }
+}
