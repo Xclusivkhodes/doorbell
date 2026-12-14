@@ -2,6 +2,7 @@
 // addresses, CAP-84), contract-type encoders, and the SAC transfer-event
 // decoder a keeper uses to turn real payments into `credit` batches.
 import { Address, StrKey, nativeToScVal, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { rawEvent, type RawEvent } from './events.ts';
 
 // ------------------------------------------------------------------ W addresses
 
@@ -142,8 +143,9 @@ export interface IncomingTransfer {
  * map `{ amount, to_muxed_id }`. Only a u64 `to_muxed_id` counts as a sub-account
  * id (memo-style string/bytes ids from M-accounts are ignored).
  */
-export function decodeTransfer(e: rpc.Api.EventResponse): IncomingTransfer | undefined {
-  if (e.type !== 'contract' || !e.contractId) return undefined;
+export function decodeTransfer(ev: rpc.Api.EventResponse | RawEvent): IncomingTransfer | undefined {
+  const e = 'type' in ev ? rawEvent(ev) : ev;
+  if (!e) return undefined;
   const [t0, from, to] = e.topic;
   if (!t0 || !from || !to) return undefined;
   if (t0.type !== 'scvSymbol' || String(scValToNative(t0)) !== 'transfer') return undefined;
@@ -165,7 +167,7 @@ export function decodeTransfer(e: rpc.Api.EventResponse): IncomingTransfer | und
     eventId: packEventId(e.id),
     ledger: e.ledger,
     txHash: e.txHash,
-    token: e.contractId.toString(),
+    token: e.contractId,
     from: Address.fromScVal(from).toString(),
     to: Address.fromScVal(to).toString(),
     amount,
@@ -187,15 +189,18 @@ export async function findDeposits(
   let cursor: string | undefined;
   let latestLedger = 0;
   for (let page = 0; page < 20; page++) {
-    const req = {
-      filters: [{ type: 'contract' as const, contractIds: opts.tokens, topics: [[transfer, '*', vault, '*']] }],
-      limit: opts.limit ?? 200,
-    };
+    // RPC allows up to 5 filters with up to 5 contract ids each.
+    const filters = [];
+    for (let i = 0; i < opts.tokens.length; i += 5) {
+      filters.push({ type: 'contract' as const, contractIds: opts.tokens.slice(i, i + 5), topics: [[transfer, '*', vault, '*']] });
+    }
+    if (filters.length === 0) return { deposits: [], transfers: [], latestLedger: (await server.getLatestLedger()).sequence };
+    const req = { filters, limit: opts.limit ?? 200 };
     const res = await server.getEvents(cursor ? { ...req, cursor } : { ...req, startLedger: opts.startLedger });
     latestLedger = res.latestLedger;
     for (const e of res.events) {
       const t = decodeTransfer(e);
-      if (t && t.to === opts.vaultId && t.muxedId !== undefined && t.eventId > opts.cursor) out.push(t);
+      if (t && t.to === opts.vaultId && t.muxedId !== undefined && t.eventId > opts.cursor && opts.tokens.includes(t.token)) out.push(t);
     }
     if (res.events.length < req.limit) break;
     cursor = res.cursor;
@@ -207,3 +212,6 @@ export async function findDeposits(
     latestLedger,
   };
 }
+
+/** The ledger an RPC event id (packed u128) belongs to: TOID = ledger << 32 | tx << 12 | op. */
+export const ledgerOfEventId = (eventId: bigint): number => Number(eventId >> 64n);
