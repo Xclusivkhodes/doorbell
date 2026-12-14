@@ -22,7 +22,9 @@
     "test:ts": "tsx --test packages/*/test/*.test.ts",
     "test:contracts": "cargo test --workspace",
     "test": "npm run test:contracts && npm run typecheck && npm run test:ts",
-    "lint:contracts": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings"
+    "lint:contracts": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "gate:g3": "tsx scripts/gates/g3-credit-budget.ts",
+    "e2e": "tsx scripts/e2e/vault-live.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

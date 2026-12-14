@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { contractUrl, guardianConstructorArgs, txUrl } from '@doorbell/sdk';
+import { contractUrl, guardianConstructorArgs, txUrl, usdcSac, xlmSac } from '@doorbell/sdk';
+import { ensureToken, ensureVault } from './lib/vault-admin.ts';
 import {
   ROOT,
   bumpGeneration,
@@ -15,6 +16,11 @@ import {
 } from './lib/state.ts';
 
 const RECOVERY_DELAY_SECS = Number(process.env.DOORBELL_RECOVERY_DELAY_SECS ?? 120);
+/** Dust floors (7-decimal units): 0.1 XLM, 0.01 USDC. */
+const TOKENS: Record<string, { id: string; minCredit: bigint }> = {
+  XLM: { id: xlmSac(), minCredit: 1_000_000n },
+  USDC: { id: usdcSac(), minCredit: 100_000n },
+};
 
 function artifact(name: string): Uint8Array {
   const wasm = readFileSync(join(ROOT, 'artifacts', name));
@@ -31,7 +37,7 @@ async function main(): Promise<void> {
   const keys = loadOrCreateKeys();
   const chain = chainFor(keys);
 
-  for (const [label, kp] of [['deployer', keys.deployer], ['primary', keys.primary]] as const) {
+  for (const [label, kp] of [['deployer', keys.deployer], ['primary', keys.primary], ['keeper', keys.keeper]] as const) {
     const funded = await chain.ensureFunded(kp.publicKey());
     console.log(`${label} ${kp.publicKey()} ${funded ? `funded by Friendbot (${txUrl(funded)})` : 'already exists'}`);
   }
@@ -52,16 +58,37 @@ async function main(): Promise<void> {
   console.log(`guardian ${contractId} ${deploy ? `deployed (${txUrl(deploy.hash)})` : 'already deployed'}`);
   console.log(`  ${contractUrl(contractId)}`);
 
+  // Vault: admin = guardian, keeper = keeper key. Deterministic salt -> idempotent.
+  const vaultWasm = await chain.ensureWasm(artifact('doorbell_vault.wasm'));
+  console.log(`vault wasm ${vaultWasm.wasmHash} ${vaultWasm.upload ? `uploaded (${txUrl(vaultWasm.upload.hash)})` : 'already on network'}`);
+  const vault = await ensureVault(chain, vaultWasm.wasmHash, contractId, keys.keeper.publicKey(), `gen${keys.generation}`);
+  console.log(`vault ${vault.contractId} ${vault.deploy ? `deployed (${txUrl(vault.deploy.hash)})` : 'already deployed'}`);
+  console.log(`  ${contractUrl(vault.contractId)}`);
+  for (const [name, t] of Object.entries(TOKENS)) {
+    const tx = await ensureToken(chain, keys, contractId, vault.contractId, t.id, t.minCredit);
+    console.log(`  token ${name} ${t.id} ${tx ? `allow-listed via guardian (${tx.status} ${txUrl(tx.hash)})` : 'already allow-listed'}`);
+    if (tx && tx.status !== 'SUCCESS') throw new Error(`allow_token ${name} failed`);
+  }
+  const prevVault = prev?.vault?.contractId === vault.contractId ? prev.vault : undefined;
+
   saveDeployment({
     network: 'testnet',
     generation: keys.generation,
     deployer: keys.deployer.publicKey(),
     primary: keys.primary.publicKey(),
+    keeper: keys.keeper.publicKey(),
     guardian: {
       contractId,
       wasmHash,
       deployTx: deploy?.hash ?? (prev?.guardian.contractId === contractId ? prev.guardian.deployTx : undefined),
       recoveryDelaySecs: RECOVERY_DELAY_SECS,
+    },
+    vault: {
+      contractId: vault.contractId,
+      wasmHash: vaultWasm.wasmHash,
+      deployTx: vault.deploy?.hash ?? prevVault?.deployTx,
+      deployLedger: vault.deploy?.ledger ?? prevVault?.deployLedger,
+      tokens: Object.fromEntries(Object.entries(TOKENS).map(([k, v]) => [k, v.id])),
     },
     updatedAt: new Date().toISOString(),
   });
