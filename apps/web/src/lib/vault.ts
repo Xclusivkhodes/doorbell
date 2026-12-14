@@ -4,12 +4,13 @@ import {
   rawEvent, rulesScVal, wAddress, type Controller, type DecodedEvent, type IncomingTransfer, type Rule, type SpendPolicy,
   type SubBalance,
 } from '@doorbell/sdk';
-import { server, TOKENS } from './net.ts';
+import { registerToken, server, tokenById, TOKENS } from './net.ts';
 import { call, invoke, view, type Sent } from './tx.ts';
 import type { Signer } from './signer.ts';
 
 export const u64 = (v: bigint | number) => nativeToScVal(BigInt(v), { type: 'u64' });
 export const i128 = (v: bigint) => nativeToScVal(v, { type: 'i128' });
+export const u128 = (v: bigint) => nativeToScVal(v, { type: 'u128' });
 export const addr = (a: string) => Address.fromString(a).toScVal();
 
 export interface VaultConfig { admin: string; keepers: string[]; nextSubId: bigint; cursor: bigint; paused: boolean; tokens: string[] }
@@ -112,7 +113,12 @@ export async function readOrg(vaultId: string): Promise<OrgSnapshot> {
   const [config, ledger] = await Promise.all([readConfig(vaultId), latestLedger()]);
   const ids: bigint[] = [];
   for (let i = 1n; i < config.nextSubId; i++) ids.push(i);
-  const tokens = TOKENS.map((t) => t.id).filter((t) => config.tokens.includes(t));
+  // Known tokens first (XLM, USDC), then any other allow-listed SAC, named by its own symbol().
+  const tokens = [...TOKENS.map((t) => t.id).filter((t) => config.tokens.includes(t)), ...config.tokens.filter((t) => !TOKENS.some((k) => k.id === t))];
+  await pool(tokens.filter((t) => tokenById(t).symbol.includes('…')), 4, async (t) => {
+    const sym = await view<string>(t, 'symbol', []).catch(() => undefined);
+    if (sym) registerToken(t, String(sym));
+  });
   const [guardian, subs, lia, sl, held] = await Promise.all([
     readGuardian(config.admin).catch(() => undefined),
     pool(ids, 6, (id) => readSub(vaultId, id)),
@@ -160,9 +166,13 @@ export async function readActivity(vaultId: string, guardianId: string | undefin
   const from = Math.max(oldest + 1, floorLedger || 0);
   const vaultScv = Address.fromString(vaultId).toScVal().toXDR('base64');
   const transfer = xdr.ScVal.scvSymbol('transfer').toXDR('base64');
+  // Every allow-listed token, not just XLM/USDC (RPC: up to 5 contract ids per filter).
+  const tokens = [...new Set([...TOKENS.map((x) => x.id), ...(await readConfig(vaultId)).tokens])];
+  const tokenFilters = [];
+  for (let i = 0; i < tokens.length; i += 5) tokenFilters.push({ type: 'contract' as const, contractIds: tokens.slice(i, i + 5), topics: [[transfer, '*', vaultScv, '*']] });
   const [v, t, g] = await Promise.all([
     scan([{ type: 'contract', contractIds: [vaultId] }], from),
-    scan([{ type: 'contract', contractIds: TOKENS.map((x) => x.id), topics: [[transfer, '*', vaultScv, '*']] }], from),
+    scan(tokenFilters, from),
     guardianId ? scan([{ type: 'contract', contractIds: [guardianId] }], from) : Promise.resolve({ events: [], latest: 0 }),
   ]);
   const at = (s: string) => Date.parse(s);
@@ -171,6 +181,30 @@ export async function readActivity(vaultId: string, guardianId: string | undefin
   const guardian = g.events.flatMap((e) => { const r = rawEvent(e); const d = r && decodeGuardianEvent(r); return d ? [{ ev: d as DecodedEvent, closedAt: at(e.ledgerClosedAt) }] : []; });
   return { vault, transfers, guardian, fromLedger: from, latestLedger: Math.max(v.latest, t.latest), oldestLedger: oldest };
 }
+
+// ---------------------------------------------------------------- quarantine
+export interface QuarantineItem {
+  eventId: bigint; subId: bigint; token: string; amount: bigint; reason: number;
+  quarantineTx: string; closedAt: number; paymentTx?: string;
+}
+/** Payments the keeper quarantined and the admin has not released or dropped yet (events, confirmed by the quarantined() view). */
+export async function readQuarantine(vaultId: string, act: Activity): Promise<QuarantineItem[]> {
+  const settled = new Set(act.vault.filter((e) => e.ev.name === 'quarantine_released' || e.ev.name === 'quarantine_dropped').map((e) => String(e.ev.fields.eventId)));
+  const open = act.vault.filter((e) => e.ev.name === 'quarantined' && !settled.has(String(e.ev.fields.eventId)));
+  const live = await pool(open, 4, (e) => view<unknown>(vaultId, 'quarantined', [u128(BigInt(e.ev.fields.eventId as bigint))]));
+  return open.flatMap((e, i) => {
+    if (live[i] === undefined || live[i] === null) return [];
+    const f = e.ev.fields;
+    const eventId = BigInt(f.eventId as bigint);
+    return [{ eventId, subId: BigInt(f.subId as bigint), token: String(f.token), amount: BigInt(f.amount as bigint), reason: Number(f.reason), quarantineTx: e.ev.txHash, closedAt: e.closedAt, paymentTx: act.transfers.find((t) => t.ev.eventId === eventId)?.ev.txHash }];
+  });
+}
+export const QUARANTINE_REASONS: Record<number, string> = {
+  100: 'Clawed back by the asset issuer before it was credited',
+  6: 'The vault no longer holds it (crediting would be insolvent)',
+  3: 'Token is not allow-listed',
+  0: 'The contract trapped while crediting it',
+};
 
 /** Keeper health from chain state: payments to W addresses after the on-chain cursor are waiting. */
 export function keeperHealth(cfg: VaultConfig, act: Activity) {
@@ -196,6 +230,12 @@ export const setPolicy = (s: Signer, vaultId: string, cfg: VaultConfig, id: bigi
 
 export const withdraw = (s: Signer, vaultId: string, id: bigint, token: string, to: string, amount: bigint, onStage?: (x: string) => void) =>
   invoke(s, call(vaultId, 'withdraw', [u64(id), addr(token), addr(to), i128(amount)]), {}, onStage);
+
+export const releaseQuarantined = (s: Signer, vaultId: string, cfg: VaultConfig, eventId: bigint, amount: bigint, onStage?: (x: string) => void) =>
+  invoke(s, call(vaultId, 'release_quarantined', [u128(eventId), i128(amount)]), G(cfg), onStage);
+
+export const dropQuarantined = (s: Signer, vaultId: string, cfg: VaultConfig, eventId: bigint, onStage?: (x: string) => void) =>
+  invoke(s, call(vaultId, 'drop_quarantined', [u128(eventId)]), G(cfg), onStage);
 
 export const payDeposit = (s: Signer, vaultId: string, token: string, w: string, amount: bigint, onStage?: (x: string) => void) =>
   invoke(s, call(vaultId, 'deposit', [addr(s.address), addr(token), addr(w), i128(amount)]), {}, onStage);

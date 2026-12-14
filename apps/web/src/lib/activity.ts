@@ -78,15 +78,26 @@ export function buildItems(act: Activity, cursor: bigint, subLabel: (id: bigint)
       case 'dust_skipped':
         items.push({ ...base, kind: 'neutral', title: 'Dust payment skipped', detail: 'below the token minimum', subIds: [], token: String(f.token), amount: big(f.amount) });
         break;
+      case 'quarantined':
+        items.push({ ...base, kind: 'danger', title: 'Payment quarantined by the keeper', detail: (Number(f.reason) === 100 ? 'clawed back by the issuer before it was credited' : 'credit() rejected it (reason #' + Number(f.reason) + ')') + ' · waiting for the admin', subIds: [big(f.subId)], token: String(f.token), amount: big(f.amount) });
+        break;
+      case 'quarantine_released':
+        items.push({ ...base, kind: 'in', title: 'Quarantined payment released by the admin', detail: 'rules ran on the released amount', subIds: [big(f.subId)], token: String(f.token), amount: big(f.amount), sign: 1 });
+        break;
+      case 'quarantine_dropped':
+        items.push({ ...base, kind: 'neutral', title: 'Quarantined payment dropped by the admin', subIds: [] });
+        break;
       case 'slack_claimed':
         items.push({ ...base, kind: 'sweep', title: 'Slack claimed by the admin', detail: 'to ' + trunc(String(f.to)), subIds: [], token: String(f.token), amount: big(f.amount), sign: -1 });
         break;
     }
   }
+  const quarantined = new Set(act.vault.filter((e) => e.ev.name === 'quarantined').map((e) => String(e.ev.fields.eventId)));
   for (const { ev, closedAt } of act.transfers) {
     if (ev.muxedId === undefined) continue; // plain transfers: the /pay deposit's own leg
     const waiting = ev.eventId > cursor;
-    items.push({ key: ev.id, kind: waiting ? 'warn' : 'in', title: waiting ? 'Transfer to W-address, waiting for the keeper' : 'Transfer to W-address (credited)', detail: subLabel(ev.muxedId) + ' · from ' + trunc(ev.from), subIds: [ev.muxedId], token: ev.token, amount: ev.amount, sign: 1, txHash: ev.txHash, ledger: ev.ledger, closedAt, order: ev.id });
+    const q = quarantined.has(String(ev.eventId));
+    items.push({ key: ev.id, kind: waiting ? 'warn' : q ? 'danger' : 'in', title: waiting ? 'Transfer to W-address, waiting for the keeper' : q ? 'Transfer to W-address (quarantined, not credited)' : 'Transfer to W-address (credited)', detail: subLabel(ev.muxedId) + ' · from ' + trunc(ev.from), subIds: [ev.muxedId], token: ev.token, amount: ev.amount, sign: 1, txHash: ev.txHash, ledger: ev.ledger, closedAt, order: ev.id });
   }
   for (const { ev, closedAt } of act.guardian) {
     const f = ev.fields;
