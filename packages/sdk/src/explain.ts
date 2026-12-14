@@ -99,3 +99,12 @@ export function formatReport(r: TxReport, symbol: (token: string) => string = (t
   for (const n of r.notes) out.push('note     ' + n);
   return out;
 }
+
+/** "12.5" -> 125000000n (7 decimals). Rejects more decimals than the token has, signs and junk. */
+export function parseUnits(s: string, decimals = 7): bigint {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(s.trim());
+  if (!m) throw new Error(`not an amount: ${s}`);
+  const frac = m[2] ?? '';
+  if (frac.length > decimals) throw new Error(`at most ${decimals} decimals: ${s}`);
+  return BigInt(m[1]!) * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, '0') || '0');
+}

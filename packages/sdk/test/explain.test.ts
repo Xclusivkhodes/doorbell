@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { explainEvents, fmtUnits, formatReport, parseW, rawEventFromJson, type RawEventJson } from '../src/index.ts';
+import { explainEvents, fmtUnits, parseUnits, formatReport, parseW, rawEventFromJson, type RawEventJson } from '../src/index.ts';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/testnet-events.json', import.meta.url), 'utf8')) as {
   vault: string;
@@ -20,6 +20,14 @@ test('fmtUnits', () => {
   assert.equal(fmtUnits(0n), '0');
   assert.equal(fmtUnits(-30_000_000n), '-3');
   assert.equal(fmtUnits(123_456_789_000n), '12345.6789');
+});
+
+test('parseUnits', () => {
+  assert.equal(parseUnits('2.5'), 25_000_000n);
+  assert.equal(parseUnits('0.0000001'), 1n);
+  assert.equal(parseUnits('10'), 100_000_000n);
+  for (const bad of ['-1', '1.12345678', 'abc', '', '1e3', '.5']) assert.throws(() => parseUnits(bad));
+  for (const v of [0n, 1n, 25_000_000n, 123_456_789_000n]) assert.equal(parseUnits(fmtUnits(v)), v);
 });
 
 test('every W payment in the capture decodes to its sub-account and W-address', () => {
