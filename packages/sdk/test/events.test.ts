@@ -71,7 +71,15 @@ test('keeper credits match the SAC transfer events to W addresses one to one', (
     ...vaultEvents.map(asCredited).filter((c) => !!c && c.eventId !== 0n),
     ...vaultEvents.filter((d) => d.name === 'unattributed').map((d) => d.fields as { eventId: bigint; subId: bigint; amount: bigint; token: string }),
   ];
-  assert.equal(fromKeeper.length, transfers.size);
+  // zero-amount / dust transfers are skipped on-chain (dust_skipped), never credited
+  const skipped = vaultEvents.filter((d) => d.name === 'dust_skipped').map((d) => d.fields as { eventId: bigint; amount: bigint; token: string });
+  assert.equal(fromKeeper.length + skipped.length, transfers.size);
+  for (const k of skipped) {
+    const t = transfers.get(k.eventId);
+    assert.ok(t);
+    assert.equal(t.amount, k.amount);
+    assert.equal(t.token, k.token);
+  }
   for (const c of fromKeeper) {
     const t = transfers.get(c!.eventId);
     assert.ok(t, `credit for unknown event ${c!.eventId}`);
