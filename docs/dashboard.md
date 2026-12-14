@@ -70,7 +70,7 @@ Raw events, read back from testnet: [docs/evidence/day6-dashboard.json](evidence
 This ran against the setup deployment: vault `CBI5TTUH…A4KU`, guardian `CABUJIZR…LWYD`. All of the following was done through the UI in headless Chrome:
 - Opened 2 sub-accounts, "Ama's design studio" and "Tax reserve".
 - Saved 4 rules on sub-account 1: 20% split to Tax reserve, 5% to a beneficiary, 30% time lock, and a sweep above 100 XLM.
-- Made 6 /pay deposits from 4 fresh throwaway payers: 120, 75.5, 60, 33, 12.5 and 18 XLM to sub-account 1, and 40 XLM to sub-account 2. Each emitted `credited` plus `moved`, and the sweeps fired once free balance passed 100.
+- Made 7 /pay deposits from 5 fresh throwaway payers: 120, 75.5, 60, 33, 12.5 and 18 XLM to sub-account 1, and 40 XLM to sub-account 2. Each emitted `credited` plus `moved`, and the sweeps fired once free balance passed 100.
 - Withdrew 10 XLM as the owner.
 - Tightened the policy (per tx 50, per period 150 every 24 h). The owner signed alone, and the event shows `tightened: true`.
 - Tried a 60 XLM withdrawal, which was refused with contract error #27.
