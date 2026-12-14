@@ -9,7 +9,7 @@ losing the main key (or one day having it broken) is recoverable without a custo
 > Built for **Stellar Hacks: Full Orbit** (DoraHacks). Testnet only, unaudited. Every number and link below comes from a real
 > testnet transaction; nothing is seeded or mocked.
 
-**Try it live (testnet, no install):** [dashboard](https://xclusivkhodes.github.io/doorbell/) → **Open the live vault** · [pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6)
+**Try it live (testnet, no install):** [dashboard](https://xclusivkhodes.github.io/doorbell/) → **Just looking? Explore the live vault** · [pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6)
 (sub-account 4; pay from a throwaway testnet key) · [hosted keeper runs](https://github.com/Xclusivkhodes/doorbell/actions/workflows/keeper.yml) (every 5 minutes; GitHub can delay scheduled runs).
 
 **What's new compared with existing tools:** memos and muxed `M…`/`W…` addresses only *label* a payment, and with a pooled account
@@ -98,8 +98,9 @@ The current app deployment ([deployment.json](docs/evidence/deployment.json)) fr
 Sub-account 4 ("Soak shop": 20% to savings, 5% beneficiary, 30% locked for a day, sweep over 300 XLM) took the 36-minute soak.
 Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6`.
 
-**Hosted dashboard:** [https://xclusivkhodes.github.io/doorbell/](https://xclusivkhodes.github.io/doorbell/) (GitHub Pages, built by [`pages.yml`](.github/workflows/pages.yml) from `main`). **Open the live
-vault** loads the vault above, read-only until you connect a key. [Pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6) with a throwaway testnet key
+**Hosted dashboard:** [https://xclusivkhodes.github.io/doorbell/](https://xclusivkhodes.github.io/doorbell/) (GitHub Pages, built by [`pages.yml`](.github/workflows/pages.yml) from `main`). On the Connect page,
+**Just looking? Explore the live vault** makes a Friendbot-funded throwaway testnet key in your browser and opens the vault above
+(you can read everything; changes need its guardian). **Organisations → Open the live vault** does the same once connected. [Pay this live address](https://xclusivkhodes.github.io/doorbell/pay/WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6) with a throwaway testnet key
 created on the page (Friendbot-funded); `/pay` deep links work through the SPA fallback.
 
 **Hosted keeper:** [`keeper.yml`](.github/workflows/keeper.yml) runs one stateless pass every 5 minutes with a dedicated testnet keeper key
@@ -172,7 +173,7 @@ Optional, more live checks: `npm run e2e:1` (4 subs, XLM + DEX-bought USDC, with
 | Per-tx budget: 4 rules, 10 deposits = 15.95 M instr, 11,760 B events; max payouts fit 4 per tx | [`36195e00…`](https://stellar.expert/explorer/testnet/tx/36195e008e0e896ed0d38d33bd259b92833a03094cec17f50d8ad717175c512f) · [`655860bf…`](https://stellar.expert/explorer/testnet/tx/655860bf1990c75538858e74136b89390369653d7886635aa13a9429fce51fcd) | [day9-g3.json](docs/evidence/day9-g3.json) |
 | Keeper adapts to the event limit (10 → 5 → 3) | [`7724e37d…`](https://stellar.expert/explorer/testnet/tx/7724e37d4bc144ad715cd8ae6464add68179a50c6980d76bc957975210c59467) · [`a0de13af…`](https://stellar.expert/explorer/testnet/tx/a0de13afce308d3a0056c51b5786f31402ae8ac6e32c8040eeef9b4308acda0f) | [ADR 0004](docs/adr/0004-keeper-batch-sizing.md) |
 
-All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md).
+All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md) · [day 12 hosted + dry run](docs/gates/day12-hosted-dry-run.md).
 Raw JSON: [`docs/evidence/`](docs/evidence/).
 
 ## Code quality
