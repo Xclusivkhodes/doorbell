@@ -119,6 +119,14 @@ export function saveThrowawayKey(name: string, kp: Keypair): void {
   writeJson(path, existing);
 }
 
+/** A throwaway key saved by saveThrowawayKey, if any. */
+export function loadThrowawayKey(name: string): Keypair | undefined {
+  const path = join(STATE_DIR, 'throwaway-keys.json');
+  if (!existsSync(path)) return undefined;
+  const e = (JSON.parse(readFileSync(path, 'utf8')) as Record<string, { secret?: string }>)[name];
+  return e?.secret ? Keypair.fromSecret(e.secret) : undefined;
+}
+
 export function checkNode(): void {
   const [maj = 0, min = 0] = process.versions.node.split('.').map(Number);
   if (maj < 22 || (maj === 22 && min < 12)) {

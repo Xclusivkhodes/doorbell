@@ -32,6 +32,7 @@
     "e2e:quarantine": "tsx scripts/e2e/quarantine-live.ts",
     "soak": "tsx scripts/soak/trickle.ts",
     "ops:quarantine": "tsx scripts/ops/quarantine.ts",
+    "ops:ci-keeper": "tsx scripts/ops/add-ci-keeper.ts",
     "web": "npm run dev -w @doorbell/web"
   },
   "devDependencies": {
