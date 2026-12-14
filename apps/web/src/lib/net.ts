@@ -20,6 +20,6 @@ export const expertLedger = (seq: number) => NET.explorer + '/ledger/' + seq;
 
 /** Release on-chain wasm the dashboard deploys from (artifacts/SHA256SUMS). */
 export const WASM = {
-  guardian: '1e3c702869bd40509c7019ca934b74b32afec913b6f2fb870e4138283f3b7f10',
-  vault: 'd83a9b5b080fea5eb1bfb580f2784a4c0200cfa69d9c64628c4d6478275d3941',
+  guardian: '467739e5be187e6fefb1c13165f857bf635b888f3e452da1fa99759cfa3de275',
+  vault: 'e6b8829a6b30bc16f53f09ee73d8bebdcd05da0eb80cc013098b2a08800b83c6',
 };

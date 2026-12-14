@@ -61,6 +61,9 @@ export const VAULT_EVENT_TOPICS = {
   frozen: ['sub_id'],
   withdrawn: ['sub_id'],
   house_assigned: ['to_sub'],
+  quarantined: ['sub_id'],
+  quarantine_released: ['sub_id'],
+  quarantine_dropped: [],
 } as const satisfies Record<string, readonly string[]>;
 
 export const GUARDIAN_EVENT_TOPICS = {
@@ -155,6 +158,20 @@ export interface WithdrawnFields {
   to: string;
   toMuxedId: bigint | null;
   amount: bigint;
+}
+
+/** A payment the keeper moved the cursor past without crediting (see vault `quarantine`). */
+export interface QuarantinedFields {
+  subId: bigint;
+  eventId: bigint;
+  token: string;
+  amount: bigint;
+  /** Vault error code credit() failed with for this payment alone; 0 = host error. */
+  reason: number;
+}
+
+export function asQuarantined(e: DecodedEvent): QuarantinedFields | undefined {
+  return e.name === 'quarantined' ? (e.fields as unknown as QuarantinedFields) : undefined;
 }
 
 export function asCredited(e: DecodedEvent): CreditedFields | undefined {
