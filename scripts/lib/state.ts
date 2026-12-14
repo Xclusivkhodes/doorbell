@@ -17,6 +17,8 @@ interface KeysFile {
   deployer: string;
   /** The guardian's primary signer (delegated, CAP-71). */
   primary: string;
+  /** Keeper key: may only call vault.credit (added on day 2; created on demand). */
+  keeper?: string;
   /** 32-byte ML-DSA-65 seed for the guardian recovery key. */
   recoverySeedHex: string;
   /** Bumped by `npm run redeploy` to get fresh contract addresses. */
@@ -26,6 +28,7 @@ interface KeysFile {
 export interface Keys {
   deployer: Keypair;
   primary: Keypair;
+  keeper: Keypair;
   recovery: RecoveryKeys;
   generation: number;
 }
@@ -35,7 +38,9 @@ export interface Deployment {
   generation: number;
   deployer: string;
   primary: string;
+  keeper?: string;
   guardian: { contractId: string; wasmHash: string; deployTx?: string; recoveryDelaySecs: number };
+  vault?: { contractId: string; wasmHash: string; deployTx?: string; deployLedger?: number; tokens: Record<string, string> };
   updatedAt: string;
 }
 
@@ -57,9 +62,14 @@ export function loadOrCreateKeys(): Keys {
     writeJson(KEYS, fresh);
   }
   const k = JSON.parse(readFileSync(KEYS, 'utf8')) as KeysFile;
+  if (!k.keeper) {
+    k.keeper = Keypair.random().secret();
+    writeJson(KEYS, k);
+  }
   return {
     deployer: Keypair.fromSecret(k.deployer),
     primary: Keypair.fromSecret(k.primary),
+    keeper: Keypair.fromSecret(k.keeper),
     recovery: recoveryKeysFromSeed(fromHex(k.recoverySeedHex)),
     generation: k.generation,
   };

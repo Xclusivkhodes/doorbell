@@ -1,0 +1,226 @@
+{
+  "G3": {
+    "gate": "G3: keeper credit() budget for N=1,5,10 deposits into a sub-account with 4 rules (split, 2 beneficiaries, time lock, sweep on every deposit)",
+    "at": "2026-12-14T16:50:09.355Z",
+    "vault": "CAYN4MDWT76U7RSW5XIZ5L7E5XJA7SEB5CALTOMQBXCVQSJBB7E5Q5II",
+    "vaultDeployTx": "eb83ba1c6c2e30a798db4b83bfa7963f2776136ae3aa6d4ffc5ee608ee95d95e",
+    "subAccounts": {
+      "savings": "1",
+      "main": "2",
+      "w": "WAYN4MDWT76U7RSW5XIZ5L7E5XJA7SEB5CALTOMQBXCVQSJBB7E5QAAAAAAAAAAAALYVM"
+    },
+    "registerTxs": [
+      "70713dcab16e58e7f609727b32f90bcedc148fe710e2039c041202505f6518b9",
+      "9592abc99e197198faa4990a4c431e97b23cb4e4852d9212cdb4978c4a610578"
+    ],
+    "amountPerPaymentStroops": "250000000",
+    "runs": [
+      {
+        "n": 1,
+        "payments": [
+          "fa3169ae84f75a89871e889283013ef3eb1f0b3546c06e73d87e47e6906f50ef"
+        ],
+        "credit": {
+          "hash": "9b15c6e1cc698e44a8a91f5a211e84246f4a31fcb68e05bb399d089c25b43f76",
+          "status": "SUCCESS",
+          "ledger": 6248654,
+          "feeCharged": "794057",
+          "resources": {
+            "instructions": 2502475,
+            "diskReadBytes": 432,
+            "writeBytes": 1772,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 8,
+            "minResourceFee": "915160"
+          },
+          "contractEvents": 5,
+          "contractEventBytes": 1176,
+          "envelopeBytes": 1564,
+          "url": "https://stellar.expert/explorer/testnet/tx/9b15c6e1cc698e44a8a91f5a211e84246f4a31fcb68e05bb399d089c25b43f76"
+        },
+        "cursorAfter": "115267302696892399857172480",
+        "slackAfter": "0"
+      },
+      {
+        "n": 5,
+        "payments": [
+          "9e587866fdd30b77ca3dd99c9eb1f4c0c00aadc51f48ba2314cf84cf58905968",
+          "a82c04cee75263d3d6be9e07edc016e62c1c4aa850c592fb44b3da05ed741a66",
+          "ec57d199ecea075e998bf9edcd22157a438dd32e4fec62ba15f6f3a2b403368d",
+          "602fc67175ce5de674958310588d90182b590c38a96e7605218b62faff77fdb9",
+          "441d9732213521b39a63c732783b7faa23cbb9dc8dbcb548a51ffab1fe1ecec4"
+        ],
+        "credit": {
+          "hash": "6065f98f012aaca69d725d876f616b9321dd010c6963e110643d932537454d1c",
+          "status": "SUCCESS",
+          "ledger": 6248660,
+          "feeCharged": "37108",
+          "resources": {
+            "instructions": 8345559,
+            "diskReadBytes": 432,
+            "writeBytes": 1772,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 8,
+            "minResourceFee": "43968"
+          },
+          "contractEvents": 25,
+          "contractEventBytes": 5880,
+          "envelopeBytes": 2908,
+          "url": "https://stellar.expert/explorer/testnet/tx/6065f98f012aaca69d725d876f616b9321dd010c6963e110643d932537454d1c"
+        },
+        "cursorAfter": "115267413377427210858659840",
+        "slackAfter": "0"
+      },
+      {
+        "n": 10,
+        "payments": [
+          "9fe39c8e647f7be58f257dbe9c00ba76804fcab77ca175a4c03ccda6f4f4383b",
+          "ec2f3614669fbb0c2afb7eae27be0821c58f49f372fe2b9e4775bb72bb5104db",
+          "e1454557bf2d02a9ec5a1f5ff438d35ea08dcb602c9c74b15b4a27dd6fd791d1",
+          "4b0b71baa44681fa519287401d02dc63fd98d9dc98b055961122e5f20745533b",
+          "7d1ac56d41e4ffa888a35d7e8dd7c6d1929df2057abf4d9e26d8eb41eecacf53",
+          "41b760e4d9e313b6aa8877a73a64ebf3917f193ea37f367468ab7476b038aeb5",
+          "f3a459c59362804e79ebfa44f10eee4405171f1dddc7edb5a75616e1ecdc3f98",
+          "d46cb5f5372a16b93a8ee5fe15763855a5a5151958972e02b64010ff6f198544",
+          "a6bff88a3ae9fca520b9f8525f1f1424562c4bf36b74c762a01d44d278f8247c",
+          "dfd66f86f970aa5977ad1dcaa2583534f8e361151cc5ef9bd36e4541d02a3e56"
+        ],
+        "credit": {
+          "hash": "7616eefd877856dd451e53c058b80ea99627d01f3459305966ee287ce5871564",
+          "status": "SUCCESS",
+          "ledger": 6248671,
+          "feeCharged": "57279",
+          "resources": {
+            "instructions": 15522197,
+            "diskReadBytes": 432,
+            "writeBytes": 1772,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 8,
+            "minResourceFee": "66574"
+          },
+          "contractEvents": 50,
+          "contractEventBytes": 11760,
+          "envelopeBytes": 4588,
+          "url": "https://stellar.expert/explorer/testnet/tx/7616eefd877856dd451e53c058b80ea99627d01f3459305966ee287ce5871564"
+        },
+        "cursorAfter": "115267616291383323245150208",
+        "slackAfter": "0"
+      }
+    ],
+    "networkLimits": {
+      "txMaxInstructions": "400000000",
+      "txMemoryLimit": "41943040",
+      "txMaxDiskReadEntries": "200",
+      "txMaxDiskReadBytes": "200000",
+      "txMaxWriteLedgerEntries": "200",
+      "txMaxWriteBytes": "132096",
+      "txMaxContractEventsSizeBytes": "16384",
+      "txMaxSizeBytes": "132096"
+    }
+  },
+  "G3-probe-13-14": {
+    "gate": "G3: keeper credit() budget for N=1,5,10 deposits into a sub-account with 4 rules (split, 2 beneficiaries, time lock, sweep on every deposit)",
+    "at": "2026-12-14T16:52:59.400Z",
+    "vault": "CBWBLGALIVGWZUKRBDAXUARJ2I2IQ4RIL2ZBY6DNHGZ66GMZIZJ5LX6W",
+    "vaultDeployTx": "a098826fc577bb832acfb2fdbe8169b6803e216ab5571dc8117b4c617ba50509",
+    "subAccounts": {
+      "savings": "1",
+      "main": "2",
+      "w": "WBWBLGALIVGWZUKRBDAXUARJ2I2IQ4RIL2ZBY6DNHGZ66GMZIZJ5KAAAAAAAAAAAAJCMQ"
+    },
+    "registerTxs": [
+      "2db21805f3541aa6aaecd645cd2d532a76fa51c447cc74d86dd207bd035da321",
+      "8626d68b7edd6b133f393bf32659ddc662e05dbb56bb88edb9bb0514d922f2c6"
+    ],
+    "amountPerPaymentStroops": "250000000",
+    "runs": [
+      {
+        "n": 13,
+        "payments": [
+          "bcd2ce8ca5ea81707e62d27f28197bbee6b84ec2a8fda7b7b9e81b7f9eda30e9",
+          "a8a8e75bd08afe1455039a595cf8f5cb43402341796cbe333a68c126feda90ee",
+          "7bb113572fe1fc49179d3f0c546a99b760f7dda36f053718cbf4f58e259425b8",
+          "ee7a25b77a145d2dd4f3c90394c9ca35a2b98b485010d15ca837f45bb84a7fbd",
+          "7e300eb6fdbdce1749ad529de66e351eebbccecba84ecd16b3d1bb23375d1383",
+          "ccda3e7149c657369afd4dbe8707cbc8ae6df1efe0975e7c15a0bc394b17a233",
+          "43b66f133e7da894f20ec62cf4e240f049022515abaf2284d4cd200d6a36a8ed",
+          "09d572cd3270b7898bd8b70d8e83abe1292b7effaa6503abcf840a2d434a08d0",
+          "0431aac3a183972e2bdf7901161473f5f5952f5608b751d9dbd96b414000fa9b",
+          "733b8d8fdbee15489605dda3c29cd94a267b2069f2767fdc7d75f4b17ccf63a5",
+          "cc11c1174dcdfefc31fc462012c8aee6ee732edf30e3112b93b9caaaa3c017c8",
+          "37f9fb7de0f288c696f860f06b9ca7d931973800db27a6a3d1d28195c67fc11c",
+          "fc0bdaaed68015e01e439f10af98a2df4d5b5ebf8c2160c23c9ae2784defd175"
+        ],
+        "credit": {
+          "hash": "bf15f46f2a09e3c256fa3ad3ac9f5207c2b90f0e0c7196107e2b7c0ae9f0bc68",
+          "status": "SUCCESS",
+          "ledger": 6248690,
+          "feeCharged": "842465",
+          "resources": {
+            "instructions": 19725506,
+            "diskReadBytes": 432,
+            "writeBytes": 1772,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 8,
+            "minResourceFee": "969238"
+          },
+          "contractEvents": 65,
+          "contractEventBytes": 15288,
+          "envelopeBytes": 5596,
+          "url": "https://stellar.expert/explorer/testnet/tx/bf15f46f2a09e3c256fa3ad3ac9f5207c2b90f0e0c7196107e2b7c0ae9f0bc68"
+        },
+        "cursorAfter": "115267966779714237773119488",
+        "slackAfter": "0"
+      },
+      {
+        "n": 14,
+        "payments": [
+          "a71b4195632d61efcd1756e4e59dd915280c4bf8110de71806ba9070a433054a",
+          "336afc8eb9f4f1ae824c31961fef5a4b4906496f6f9d4cc23bd9415eb9b773c8",
+          "025e639d660ece43d211b2947fcc9a78269de4921cd5ae9c2d1882726e544b03",
+          "0ce3e6231c84bbdc5c020c8008d2f224bddfdf9a265db53ffc1e8dffb9b73a5d",
+          "a7ddead09d177935cbd487fc352cf3c4e5f08b65c16688a6f7f790883e72526d",
+          "272a84c4f73890d138cacd2b8290f870b2a3951026ec88e91d2f9eb3b52eda97",
+          "31e8ee06834caa6d8761127230a57e95d994586483c61dfb0abc8aecace26005",
+          "23947eff59876b3bef36fe294bbe076a1bf82ef900da4717cbcd1b265e2cd9c5",
+          "be810ada3d0cd04ddcfad9c2873cb5bf7ad88dcb41e346dda2cbc02711d4cc97",
+          "29a48fe0e63399dd82459e34abcc37fa275ba520c2059ae81b4f2c5443f5ec40",
+          "70dd026a8b6edf67bfc3fd1b6040e8d2154bc7ff167569670d470fe15b4753e1",
+          "b72375855e048580adb8d5b0c86db6926546ad1e7b2aa9b8527c5a082084e43e",
+          "22d2d088efcdcceccac750ce8c7fa4321b2a0db5d966d95987cf58991c5da91c",
+          "b1ba0506904b9756ceda2f88e61123987dccc6913ae946996e51b5a0e14ef83d"
+        ],
+        "credit": {
+          "hash": "06da08f3b306404657f8a9d60014e5d92f1360396c619a8683b57c113d5c0a62",
+          "status": "FAILED",
+          "ledger": 6248705,
+          "feeCharged": "33199",
+          "resources": {
+            "instructions": 21262608,
+            "diskReadBytes": 432,
+            "writeBytes": 1772,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 8,
+            "minResourceFee": "84724"
+          },
+          "envelopeBytes": 5932,
+          "resultCode": "txFailed",
+          "opResult": "invokeHostFunctionResourceLimitExceeded",
+          "url": "https://stellar.expert/explorer/testnet/tx/06da08f3b306404657f8a9d60014e5d92f1360396c619a8683b57c113d5c0a62"
+        },
+        "cursorAfter": "115267966779714237773119488",
+        "slackAfter": "3500000000"
+      }
+    ],
+    "networkLimits": {
+      "txMaxInstructions": "400000000",
+      "txMemoryLimit": "41943040",
+      "txMaxDiskReadEntries": "200",
+      "txMaxDiskReadBytes": "200000",
+      "txMaxWriteLedgerEntries": "200",
+      "txMaxWriteBytes": "132096",
+      "txMaxContractEventsSizeBytes": "16384",
+      "txMaxSizeBytes": "132096"
+    }
+  }
+}

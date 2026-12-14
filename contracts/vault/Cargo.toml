@@ -1,0 +1,19 @@
+[package]
+name = "doorbell-vault"
+description = "Doorbell vault: pooled sub-accounts with W-address deposits and on-chain rules (split, beneficiaries, time lock, sweep)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = "1"
