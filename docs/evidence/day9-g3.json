@@ -389,5 +389,123 @@
       "txMaxContractEventsSizeBytes": "16384",
       "txMaxSizeBytes": "132096"
     }
+  },
+  "maxpayout-1": {
+    "gate": "G3: keeper credit() budget at MAX_ROUTES = 16 external payouts per deposit (8 + 7 beneficiaries + sweep)",
+    "wasm": "e6b8829a6b30bc16f53f09ee73d8bebdcd05da0eb80cc013098b2a08800b83c6",
+    "keeper": "GAER3LV7DLBRTSHJQNKACBSY6AKVANISKYIZBBTDB5SRHY3GN3U3NE7M",
+    "at": "2026-12-14T19:15:53.547Z",
+    "vault": "CCSBHKUA65BPFM4PMB7YXRFJ3KXD27E2KTYEVJROLTPTC4HVQWFPRNIC",
+    "vaultDeployTx": "4a591472cab7963a50dd7e689190a9ffd94e73548cc009df7aec27070ff6ac67",
+    "subAccounts": {
+      "savings": "1",
+      "main": "2",
+      "w": "WCSBHKUA65BPFM4PMB7YXRFJ3KXD27E2KTYEVJROLTPTC4HVQWFPQAAAAAAAAAAAAKMLC"
+    },
+    "registerTxs": [
+      "b2f61b7b1c6a9731f3870016ee60c8382a20ce65f90324e0890affb4c6b82e7f",
+      "30aff0518c76e49c2d1e2752d163586b50e3ac05dfd1b85719d89d9ffd2bf5ef"
+    ],
+    "amountPerPaymentStroops": "250000000",
+    "runs": [
+      {
+        "n": 1,
+        "payments": [
+          "f94e4067e038d4bd47f8e2951e2fe318a2a6e8b57a37d2461ed42a8e0332df19"
+        ],
+        "credit": {
+          "hash": "380fbd5386327c54071d6db94ff2ad00701d7f1f765cbf7b38c8611645357fb3",
+          "status": "SUCCESS",
+          "ledger": 6250404,
+          "feeCharged": "495743",
+          "resources": {
+            "instructions": 5214653,
+            "diskReadBytes": 2304,
+            "writeBytes": 3360,
+            "readOnlyEntries": 3,
+            "readWriteEntries": 20,
+            "minResourceFee": "567913"
+          },
+          "contractEvents": 17,
+          "contractEventBytes": 3408,
+          "envelopeBytes": 1964,
+          "url": "https://stellar.expert/explorer/testnet/tx/380fbd5386327c54071d6db94ff2ad00701d7f1f765cbf7b38c8611645357fb3"
+        },
+        "cursorAfter": "115299584498704732223700992",
+        "slackAfter": "0"
+      }
+    ],
+    "keeperRun": {
+      "n": 10,
+      "payments": [
+        "d85c61e2270f23bf6f7e0d4f6b05e55a57c90799cfec7bdfaea7fd78d7fd1199",
+        "14fad5869915724442aa8a8b51aa2729dc9b7085c1752271049acfb9cc270fc4",
+        "7b8d95334ac6a627593ed72869d04a8edd3b73a2518d602cac9f290b535d2006",
+        "2ddf57655f626eb74fbcc3d9b9173baf66ce2c9c66cafb7e53f961cf16740e44",
+        "8592c0306657b0f90b5b8022026d55d94e458b55a93c58aae16bb138cb8cb550",
+        "ab9941d3d37ea1b6f108caf6203842c23228d18f5b3fca08e91c924d73d47eff",
+        "c2186b1a8dafdcf062979e35dd7a0d96bcd3fd59bdf4b83da63264fea46d2ef2",
+        "c6e0245f70c9eec82c699fb80c56c2cd25fa7ddb04326556da11e17fb5e55fe9",
+        "8c2b9804c8e158892629baca4426d78c9650a3d0da8a44d00fabf4e050560f8d",
+        "f38f7805759b5af93352e4b3397f2cab7c3ec46c8f88ddc110a032a5613f04a8"
+      ],
+      "credited": 10,
+      "quarantined": 0,
+      "raced": false,
+      "learnedBatchSize": 3,
+      "txs": [
+        {
+          "hash": "7724e37d4bc144ad715cd8ae6464add68179a50c6980d76bc957975210c59467",
+          "status": "FAILED",
+          "opResult": "invokeHostFunctionResourceLimitExceeded",
+          "fee": "62747"
+        },
+        {
+          "hash": "b24cb21111b4e520586c9d80a1d99ec27a3a6fcb8fd50da38171e1cd56b2f9a7",
+          "status": "FAILED",
+          "opResult": "invokeHostFunctionResourceLimitExceeded",
+          "fee": "53437"
+        },
+        {
+          "hash": "a0de13afce308d3a0056c51b5786f31402ae8ac6e32c8040eeef9b4308acda0f",
+          "status": "SUCCESS",
+          "events": 51,
+          "eventBytes": 10224,
+          "fee": "74693"
+        },
+        {
+          "hash": "3ab68a4bc71538be933ce333f8961bf567d52c092c4a758ed42342c6f3db4889",
+          "status": "SUCCESS",
+          "events": 34,
+          "eventBytes": 6816,
+          "fee": "64510"
+        },
+        {
+          "hash": "9e7844c72c8778dd2cb65bef5c9d9b91ae858cea9e07b0c95486f48f7e6f6c65",
+          "status": "SUCCESS",
+          "events": 51,
+          "eventBytes": 10224,
+          "fee": "74693"
+        },
+        {
+          "hash": "19a11411589c7ffbdb90370e198c31653daab16fb1f8f2b7163ab7205c07bab2",
+          "status": "SUCCESS",
+          "events": 34,
+          "eventBytes": 6816,
+          "fee": "64510"
+        }
+      ],
+      "cursorAfter": "115299787413258978935701504"
+    },
+    "networkLimits": {
+      "txMaxInstructions": "400000000",
+      "txMemoryLimit": "41943040",
+      "txMaxDiskReadEntries": "200",
+      "txMaxDiskReadBytes": "200000",
+      "txMaxWriteLedgerEntries": "200",
+      "txMaxWriteBytes": "132096",
+      "txMaxContractEventsSizeBytes": "16384",
+      "txMaxSizeBytes": "132096"
+    }
   }
 }
