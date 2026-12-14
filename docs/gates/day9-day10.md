@@ -55,11 +55,11 @@ Network: `txMaxContractEventsSizeBytes` 16,384, `txMaxInstructions` 400,000,000.
 | max payouts (16 SAC transfers) | 1 | 5,214,503 | 17 (3,408) | SUCCESS | 495,026* |
 | max payouts | 3 | 12,794,628 | 51 (10,224) | SUCCESS | 74,693 |
 | max payouts | **4** | 16,560,737 | 68 (13,632) | SUCCESS | 84,876 |
-| max payouts | 5 | 20,326,844 | 85 (> 16,384) | **FAILED** ResourceLimitExceeded | 53,437 |
+| max payouts | 5 | 20,326,844 | 85 expected (≈17,040 > 16,384) | **FAILED** ResourceLimitExceeded | 53,437 |
 
 \* first call includes the rent for new entries.
 
-CPU stays far below the limit (16.6 M of 400 M); the event budget binds. 4 rules: 13 per tx fit (unchanged). Max payouts: **4** per tx.
+CPU stays far below the limit (16.6 M of 400 M); the event budget binds. 4 rules: 1,176 B per deposit, unchanged, so 13 per tx still fit (day-2 probe). Max payouts: **4** per tx.
 Simulation passes for N = 5 but the tx fails on-chain, so the old keeper would have retried the same batch forever.
 **Fix:** the keeper halves the batch on an on-chain `ResourceLimitExceeded` and keeps the smaller size. Live check
 (`G3_KEEPER_N=10`, 10 max-payout deposits handed to the real Keeper at batch 10): 10 → FAILED (`7724e37d…`), 5 → FAILED (`b24cb211…`),
