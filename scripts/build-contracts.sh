@@ -11,7 +11,7 @@ if [ "$have" != "$want" ]; then
 fi
 stellar contract build
 mkdir -p artifacts
-for c in doorbell_guardian; do
+for c in doorbell_guardian doorbell_vault; do
   cp "target/wasm32v1-none/release/$c.wasm" "artifacts/$c.wasm"
 done
 (cd artifacts && sha256sum *.wasm > SHA256SUMS)
