@@ -3,8 +3,11 @@
 // separately (`npm run keeper`). Mix: single XLM payments at random gaps,
 // two bursts of 12 parallel payments (more than one credit batch), dust below
 // the 0.1 XLM floor, a payment to an unknown sub id (house), and one payment
-// of a clawback-enabled asset that the issuer claws back before the keeper
-// gets to it. Afterwards it checks every payment against the vault's own
+// of a clawback-enabled asset that the issuer claws back right after it lands.
+// The clawback races the keeper: if it lands first the payment is quarantined
+// (reason 100); if the keeper credited it first the vault is short for that
+// token by the clawed amount (negative slack, the dashboard's shortfall
+// warning). Both are accepted outcomes; the summary says which one happened. Afterwards it checks every payment against the vault's own
 // events and writes docs/evidence/day9-keeper.json -> "soak".
 //
 //   npm run keeper > keeper.log &   # in another terminal
@@ -151,7 +154,8 @@ async function main(): Promise<void> {
     const t = byTx.get(p.hash);
     const o = t ? outcome.get(String(t.eventId)) : undefined;
     const lat = o ? (await timeOf(o.txHash)) - (await timeOf(p.hash)) : undefined;
-    rows.push({ ...p, eventId: t ? unpackEventId(t.eventId) : undefined, outcome: o?.name, reason: o?.reason, keeperTx: o?.txHash, latencySecs: lat, ok: o?.name === expect[p.kind] });
+    const ok = o?.name === expect[p.kind] || (p.kind === 'clawback' && o?.name === 'credited'); // keeper won the race
+    rows.push({ ...p, eventId: t ? unpackEventId(t.eventId) : undefined, outcome: o?.name, reason: o?.reason, keeperTx: o?.txHash, latencySecs: lat, ok });
   }
   const keeperTxs = [...new Set(rows.map((r) => r.keeperTx).filter((h): h is string => !!h))];
   let fee = 0n;
@@ -164,6 +168,9 @@ async function main(): Promise<void> {
   const cursor = BigInt((await vaultView(chain, vaultId, 'cursor')) as bigint);
   const liab = BigInt((await vaultView(chain, vaultId, 'liabilities', [Address.fromString(xlm).toScVal()])) as bigint);
   const slack = BigInt((await vaultView(chain, vaultId, 'slack', [Address.fromString(xlm).toScVal()])) as bigint);
+  const sacLiab = BigInt((await vaultView(chain, vaultId, 'liabilities', [Address.fromString(sac).toScVal()])) as bigint);
+  const sacSlack = BigInt((await vaultView(chain, vaultId, 'slack', [Address.fromString(sac).toScVal()])) as bigint);
+  const claw = rows.find((r) => r.kind === 'clawback');
   const summary = {
     ranFrom: new Date(t0).toISOString(),
     ranTo: ts(),
@@ -179,6 +186,12 @@ async function main(): Promise<void> {
     latencySecs: { min: lats[0], p50: pct(0.5), p90: pct(0.9), max: lats[lats.length - 1] },
     cursor: unpackEventId(cursor),
     xlm: { liabilities: String(liab), slack: String(slack) },
+    clawback: {
+      outcome: claw?.outcome === 'quarantined' ? 'clawback landed first: payment quarantined' : claw?.outcome === 'credited' ? 'keeper credited first: vault short for this token (negative slack)' : claw?.outcome,
+      token: sac,
+      liabilities: String(sacLiab),
+      slack: String(sacSlack),
+    },
   };
   console.log(JSON.stringify(j(summary), null, 2));
   recordEvidence('day9-keeper.json', 'soak', j({ summary, rows }));
