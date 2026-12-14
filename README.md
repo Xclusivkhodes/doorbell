@@ -51,7 +51,7 @@ Design decisions: [ADR 0001 DeFindex cut](docs/adr/0001-cut-defindex-adapter.md)
 [0005 tighten-alone policy](docs/adr/0005-policy-tighten-alone.md).
 
 ## Live on testnet
-The current app deployment from `npm run setup` (wasm hashes match [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS); setup checks them before uploading):
+The current app deployment ([deployment.json](docs/evidence/deployment.json)) from `npm run setup` (wasm hashes match [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS); setup checks them before uploading):
 
 | What | Contract | Notes |
 |---|---|---|
