@@ -115,6 +115,26 @@ test('a failure that clears on the confirm retry is credited, not quarantined', 
   assert.equal(r.quarantined.length, 0);
 });
 
+test('a batch that exceeds the event-size limit on-chain is halved, not retried forever', async () => {
+  const sent: Call[] = [];
+  const chain = scriptedChain(new Map(), sent) as unknown as { send: (tx: Call) => Promise<unknown> };
+  chain.send = async (tx: Call) => {
+    sent.push(tx);
+    // Testnet: max-payout deposits, more than 4 per tx exceed txMaxContractEventsSizeBytes.
+    const ok = tx.ids.length <= 4;
+    return { hash: 'h' + sent.length, ledger: 1, status: ok ? 'SUCCESS' : 'FAILED', opResult: ok ? undefined : 'invokeHostFunctionResourceLimitExceeded', feeCharged: '1', envelopeBytes: 1 };
+  };
+  const k = new Keeper({ chain: chain as unknown as Chain, vaultId: VAULT, floorLedger: 0, confirmDelayMs: 0 });
+  const r = fresh();
+  await k.process([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => dep(n)), r);
+  assert.equal(r.raced, undefined);
+  assert.deepEqual(r.credited.map((d) => Number(d.eventId)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.equal(k.batchSize, 3);
+  // 10 fails, 5 fails, then 3+2, 3+2, then 11..13 at the learned size.
+  assert.deepEqual(sent.map((c) => c.ids.length), [10, 5, 3, 2, 5, 3, 2, 3]);
+  assert.equal(r.quarantined.length, 0);
+});
+
 test('attributeClawbacks: a clawback takes the uncredited payments before it, newest first', () => {
   // P1 100, clawback 60, P2 50, P3 30 (the live drill): P1 is the one clawed back.
   const deps = [dep(1, 100n), dep(3, 50n), dep(4, 30n)];

@@ -7,7 +7,11 @@ import { Address, Operation, nativeToScVal, scValToNative, xdr } from '@stellar/
 import { DoorbellError, type Chain, type TxResult } from './chain.ts';
 import { attributeClawbacks, batchScVal, depositScVal, findDeposits, ledgerOfEventId, type Deposit } from './vault.ts';
 
-/** Measured on testnet (G3): 13 deposits fit the 16 KiB event budget, 14 do not. */
+/**
+ * Measured on testnet (G3, day 9): with 4 rules 13 deposits fit the 16 KiB
+ * event budget; with the maximum payouts (16 SAC transfers each) only 4 do.
+ * The keeper starts at 10 and halves on an on-chain resource-limit failure.
+ */
 export const KEEPER_BATCH = 10;
 /** Vault error codes the keeper reacts to. */
 export const VAULT_ERR = { NotKeeper: 1, Paused: 2, TokenNotAllowed: 3, Replay: 5, Insolvent: 6, BadBatch: 20 } as const;
@@ -57,6 +61,11 @@ export function isSimulationRejection(err: unknown): boolean {
   return err instanceof DoorbellError && err.message.startsWith('simulation failed');
 }
 
+/** True when a transaction failed on-chain because it exceeded its resource limits (e.g. the event-size cap). */
+export function isResourceLimit(opResult: string | undefined): boolean {
+  return !!opResult && /ResourceLimitExceeded/.test(opResult);
+}
+
 /** Contract error code from a failed simulation, if any. */
 export function contractErrorCode(err: unknown): number | undefined {
   const text = err instanceof DoorbellError ? `${err.message} ${JSON.stringify((err.detail as { error?: string })?.error ?? '')}` : String(err);
@@ -65,7 +74,8 @@ export function contractErrorCode(err: unknown): number | undefined {
 }
 
 export class Keeper {
-  readonly batchSize: number;
+  /** Current batch size: starts at the configured size, shrinks when a batch exceeds a network limit. */
+  batchSize: number;
   constructor(readonly opts: KeeperOptions) {
     this.batchSize = Math.min(opts.batchSize ?? KEEPER_BATCH, KEEPER_BATCH);
   }
@@ -167,6 +177,16 @@ export class Keeper {
     }
     const tx = await chain.send(prepared.tx, prepared.cpuInstructions);
     result.txs.push({ ...tx, resources: prepared.resources });
+    if (tx.status !== 'SUCCESS' && isResourceLimit(tx.opResult) && batch.length > 1) {
+      // Simulation does not enforce the per-tx event-size limit, so a batch of
+      // payments with many payouts each can pass simulation and fail on-chain.
+      // Nothing was credited: halve the batch (and keep the smaller size).
+      const size = Math.ceil(batch.length / 2);
+      this.batchSize = Math.min(this.batchSize, size);
+      this.log(`batch of ¤{batch.length} hit a network resource limit on-chain; retrying in batches of ¤{size}`, { hash: tx.hash, opResult: tx.opResult });
+      for (let i = 0; i < batch.length; i += size) if ((await this.creditBatch(batch.slice(i, i + size), result)) === 'stop') return 'stop';
+      return 'ok';
+    }
     if (tx.status !== 'SUCCESS') {
       // Most likely a race (Replay) between simulation and the ledger. The
       // cursor is the truth: stop and let the next tick start from it.
