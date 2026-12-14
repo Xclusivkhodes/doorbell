@@ -1,7 +1,7 @@
 use soroban_sdk::{contracttype, Address, Env, Map, Vec};
 
 use crate::error::Error;
-use crate::types::{Balance, SubAccount};
+use crate::types::{Balance, SpendWindow, SubAccount};
 
 pub const DAY_IN_LEDGERS: u32 = 17_280;
 pub const BUMP: u32 = 30 * DAY_IN_LEDGERS;
@@ -23,6 +23,8 @@ pub enum Key {
     Bal(u64, Address),
     Claim(Address, Address),
     Liab(Address),
+    /// SpendWindow per (sub, token)
+    Spent(u64, Address),
 }
 
 pub fn bump_instance(env: &Env) {
@@ -135,4 +137,17 @@ pub fn add_liab(env: &Env, token: &Address, delta: i128) -> Result<i128, Error> 
     env.storage().persistent().set(&key, &v);
     bump(env, &key);
     Ok(v)
+}
+
+pub fn spent(env: &Env, id: u64, token: &Address) -> SpendWindow {
+    env.storage()
+        .persistent()
+        .get(&Key::Spent(id, token.clone()))
+        .unwrap_or(SpendWindow { start: 0, spent: 0 })
+}
+
+pub fn set_spent(env: &Env, id: u64, token: &Address, w: &SpendWindow) {
+    let key = Key::Spent(id, token.clone());
+    env.storage().persistent().set(&key, w);
+    bump(env, &key);
 }

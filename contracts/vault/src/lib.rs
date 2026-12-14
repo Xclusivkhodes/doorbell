@@ -32,8 +32,8 @@ pub use error::Error;
 pub use types::*;
 
 use events::{
-    Claimed, Credited, DustSkipped, Frozen, RulesSet, SlackClaimed, SubRegistered, TokenAllowed,
-    Unattributed,
+    Claimed, Credited, DustSkipped, Frozen, HouseAssigned, PolicySet, RulesSet, SlackClaimed,
+    SubRegistered, TokenAllowed, Unattributed, Withdrawn,
 };
 use storage::Key;
 
@@ -235,12 +235,63 @@ impl Vault {
         Ok(())
     }
 
+    /// Change a sub-account's spending policy. Admin-controlled: the admin.
+    /// Owner-controlled: the owner alone may only *tighten* it; loosening
+    /// needs the owner and the admin, so a stolen owner key cannot lift its
+    /// own limits.
     pub fn set_policy(env: Env, sub_id: u64, policy: SpendPolicy) -> Result<(), Error> {
         let mut s = storage::sub(&env, sub_id).ok_or(Error::UnknownSub)?;
-        require_controller(&env, &s);
         rules::validate_policy(&policy)?;
+        let tightened = rules::policy_tightens(&policy, &s.policy);
+        match s.controller {
+            Controller::Admin => require_admin(&env),
+            Controller::Owner => {
+                s.owner.require_auth();
+                if !tightened {
+                    require_admin(&env);
+                }
+            }
+        }
         s.policy = policy;
         storage::set_sub(&env, sub_id, &s);
+        PolicySet { sub_id, tightened }.publish(&env);
+        storage::bump_instance(&env);
+        Ok(())
+    }
+
+    /// Move unattributed funds (a payment to an unknown sub id) from the house
+    /// account to `to_sub`. Runs `to_sub`'s rules, like a late deposit.
+    pub fn assign_house(env: Env, token: Address, to_sub: u64, amount: i128) -> Result<(), Error> {
+        require_admin(&env);
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        if storage::sub(&env, to_sub).is_none() {
+            return Err(Error::UnknownSub);
+        }
+        let mut h = storage::bal(&env, HOUSE, &token);
+        if h.free < amount {
+            return Err(Error::InsufficientFunds);
+        }
+        h.free -= amount;
+        storage::set_bal(&env, HOUSE, &token, &h);
+        storage::add_liab(&env, &token, -amount)?;
+        credit_one(
+            &env,
+            &Deposit {
+                event_id: 0,
+                token: token.clone(),
+                sub_id: to_sub,
+                amount,
+            },
+        )?;
+        HouseAssigned {
+            to_sub,
+            token,
+            amount,
+        }
+        .publish(&env);
+        storage::bump_instance(&env);
         Ok(())
     }
 
@@ -305,10 +356,9 @@ impl Vault {
                 return Err(Error::Replay);
             }
             cursor = d.event_id;
-            if d.amount <= 0 {
-                return Err(Error::InvalidAmount);
-            }
-            if d.amount < storage::min_credit(&env, &d.token)? {
+            // Zero-amount transfers (anyone can send them) and dust are skipped,
+            // not rejected, so spam cannot stall the keeper queue.
+            if d.amount <= 0 || d.amount < storage::min_credit(&env, &d.token)? {
                 DustSkipped {
                     event_id: d.event_id,
                     token: d.token.clone(),
@@ -333,6 +383,74 @@ impl Vault {
     }
 
     // ---------------- money out ----------------
+
+    /// The owner takes money out of a sub-account's free (unlocked) balance,
+    /// within its `SpendPolicy`. `to` may be a G/C address or a muxed M/W
+    /// address (e.g. an exchange deposit). Allowed while paused (pause stops
+    /// money coming in); blocked while the sub-account is frozen.
+    /// Returns the free balance left.
+    pub fn withdraw(
+        env: Env,
+        sub_id: u64,
+        token: Address,
+        to: MuxedAddress,
+        amount: i128,
+    ) -> Result<i128, Error> {
+        let s = storage::sub(&env, sub_id).ok_or(Error::UnknownSub)?;
+        s.owner.require_auth();
+        if s.frozen {
+            return Err(Error::Frozen);
+        }
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let me = env.current_contract_address();
+        let dest = to.address();
+        if dest == me {
+            return Err(Error::BadDest);
+        }
+        let p = &s.policy;
+        if p.per_tx_max > 0 && amount > p.per_tx_max {
+            return Err(Error::ExceedsPerTx);
+        }
+        if !p.allowed_dests.is_empty() && !p.allowed_dests.contains(&dest) {
+            return Err(Error::DestNotAllowed);
+        }
+        if p.period_max > 0 {
+            let now = env.ledger().timestamp();
+            let mut w = storage::spent(&env, sub_id, &token);
+            if w.spent == 0 || now >= w.start.saturating_add(p.period_secs) {
+                w = SpendWindow {
+                    start: now,
+                    spent: 0,
+                };
+            }
+            w.spent = w.spent.checked_add(amount).ok_or(Error::Overflow)?;
+            if w.spent > p.period_max {
+                return Err(Error::ExceedsPeriod);
+            }
+            storage::set_spent(&env, sub_id, &token, &w);
+        }
+        let mut b = storage::bal(&env, sub_id, &token);
+        rules::release_matured(&env, &mut b)?;
+        if b.free < amount {
+            return Err(Error::InsufficientFunds);
+        }
+        b.free -= amount;
+        storage::set_bal(&env, sub_id, &token, &b);
+        storage::add_liab(&env, &token, -amount)?;
+        TokenClient::new(&env, &token).transfer(&me, to.clone(), &amount);
+        Withdrawn {
+            sub_id,
+            token,
+            to: dest,
+            to_muxed_id: to.id(),
+            amount,
+        }
+        .publish(&env);
+        storage::bump_instance(&env);
+        Ok(b.free)
+    }
 
     /// Pull a payout that could not be pushed (e.g. missing trustline).
     pub fn claim(env: Env, to: Address, token: Address) -> Result<i128, Error> {
@@ -395,5 +513,16 @@ impl Vault {
 
     pub fn claimable(env: Env, to: Address, token: Address) -> i128 {
         storage::claim(&env, &to, &token)
+    }
+
+    /// Spending in the current policy window (zero once the window expired).
+    pub fn spent(env: Env, sub_id: u64, token: Address) -> SpendWindow {
+        let w = storage::spent(&env, sub_id, &token);
+        let secs = storage::sub(&env, sub_id).map_or(0, |s| s.policy.period_secs);
+        if env.ledger().timestamp() >= w.start.saturating_add(secs) {
+            SpendWindow { start: 0, spent: 0 }
+        } else {
+            w
+        }
     }
 }

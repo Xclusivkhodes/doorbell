@@ -71,7 +71,7 @@ pub enum Controller {
     Owner,
 }
 
-/// Withdrawal limits for a sub-account (enforced by `withdraw`, D4). 0 = no limit.
+/// Withdrawal limits for a sub-account (enforced by `withdraw`). 0 = no limit.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SpendPolicy {
@@ -80,6 +80,15 @@ pub struct SpendPolicy {
     pub period_secs: u64,
     /// Empty = any destination.
     pub allowed_dests: Vec<Address>,
+}
+
+/// Spending so far in the current policy window for one (sub, token).
+/// The window starts at the first withdrawal after the previous one expired.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SpendWindow {
+    pub start: u64,
+    pub spent: i128,
 }
 
 #[contracttype]

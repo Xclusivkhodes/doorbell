@@ -694,3 +694,403 @@ proptest! {
         prop_assert!(x >= 0 && x <= amount);
     }
 }
+
+// ---------------------------------------------------------------- D4: withdraw + policy
+
+impl T {
+    fn owned_sub(&self, controller: Controller, policy: SpendPolicy) -> (u64, Address) {
+        let owner = Address::generate(&self.env);
+        let id = self.c().register_sub(
+            &owner,
+            &String::from_str(&self.env, "owned"),
+            &controller,
+            &Vec::new(&self.env),
+            &policy,
+        );
+        (id, owner)
+    }
+    fn fund(&self, id: u64, amount: i128) {
+        let n = self.c().cursor() + 1;
+        self.pay_w(id, amount);
+        self.c()
+            .credit(&self.keeper, &vec![&self.env, self.dep(n, id, amount)]);
+    }
+    fn pol(
+        &self,
+        per_tx: i128,
+        period_max: i128,
+        period_secs: u64,
+        dests: &[Address],
+    ) -> SpendPolicy {
+        let mut d = Vec::new(&self.env);
+        for a in dests {
+            d.push_back(a.clone());
+        }
+        SpendPolicy {
+            per_tx_max: per_tx,
+            period_max,
+            period_secs,
+            allowed_dests: d,
+        }
+    }
+}
+
+fn mx(a: &Address) -> MuxedAddress {
+    MuxedAddress::from(a.clone())
+}
+
+#[test]
+fn withdraw_needs_owner_and_moves_free_balance() {
+    let t = T::new();
+    let (id, owner) = t.owned_sub(Controller::Admin, t.policy());
+    t.fund(id, 1_000);
+    let to = Address::generate(&t.env);
+    assert_eq!(t.c().withdraw(&id, &t.token, mx(&to), &400), 600);
+    let auths = t.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, owner);
+    assert_eq!(t.tok().balance(&to), 400);
+    assert_eq!(t.free(id), 600);
+    assert_eq!(t.c().liabilities(&t.token), 600);
+    assert_eq!(t.tok().balance(&t.vault), 600);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&to), &601),
+        Err(Ok(Error::InsufficientFunds))
+    );
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&to), &0),
+        Err(Ok(Error::InvalidAmount))
+    );
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&t.vault), &1),
+        Err(Ok(Error::BadDest))
+    );
+    assert_eq!(
+        t.c().try_withdraw(&99, &t.token, mx(&to), &1),
+        Err(Ok(Error::UnknownSub))
+    );
+}
+
+#[test]
+fn withdraw_without_owner_auth_fails() {
+    let t = T::new();
+    let (id, _owner) = t.owned_sub(Controller::Admin, t.policy());
+    t.fund(id, 1_000);
+    t.env.set_auths(&[]);
+    let to = Address::generate(&t.env);
+    assert!(t.c().try_withdraw(&id, &t.token, mx(&to), &1).is_err());
+    assert_eq!(t.free(id), 1_000);
+}
+
+#[test]
+fn withdraw_to_muxed_destination() {
+    let t = T::new();
+    let (id, _) = t.owned_sub(Controller::Admin, t.policy());
+    t.fund(id, 1_000);
+    let exchange = Address::generate(&t.env);
+    let m = MuxedAddress::new(exchange.clone(), 77);
+    t.c().withdraw(&id, &t.token, &m, &250);
+    assert_eq!(t.tok().balance(&exchange), 250);
+}
+
+#[test]
+fn locked_tranches_cannot_be_withdrawn_until_mature() {
+    let t = T::new();
+    let (id, _) = t.owned_sub(Controller::Admin, t.policy());
+    let release = t.env.ledger().timestamp() + 100;
+    t.c().set_rules(
+        &id,
+        &vec![
+            &t.env,
+            Rule::TimeLock(TimeLock {
+                token: None,
+                bps: 5_000,
+                release_at: release,
+            }),
+        ],
+    );
+    t.fund(id, 1_000);
+    let to = Address::generate(&t.env);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&to), &501),
+        Err(Ok(Error::InsufficientFunds))
+    );
+    t.c().withdraw(&id, &t.token, mx(&to), &500);
+    t.env.ledger().set_timestamp(release);
+    t.c().withdraw(&id, &t.token, mx(&to), &500);
+    assert_eq!(t.tok().balance(&to), 1_000);
+    assert_eq!(t.c().liabilities(&t.token), 0);
+}
+
+#[test]
+fn frozen_sub_cannot_withdraw_but_pause_does_not_block() {
+    let t = T::new();
+    let (id, _) = t.owned_sub(Controller::Admin, t.policy());
+    t.fund(id, 1_000);
+    let to = Address::generate(&t.env);
+    t.c().pause(&true);
+    t.c().withdraw(&id, &t.token, mx(&to), &100);
+    t.c().pause(&false);
+    t.c().freeze_sub(&id, &true);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&to), &100),
+        Err(Ok(Error::Frozen))
+    );
+    t.c().freeze_sub(&id, &false);
+    t.c().withdraw(&id, &t.token, mx(&to), &100);
+}
+
+#[test]
+fn policy_per_tx_period_and_dests_are_enforced() {
+    let t = T::new();
+    let ok = Address::generate(&t.env);
+    let bad = Address::generate(&t.env);
+    let (id, _) = t.owned_sub(
+        Controller::Admin,
+        t.pol(300, 500, 3_600, core::slice::from_ref(&ok)),
+    );
+    t.fund(id, 10_000);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&ok), &301),
+        Err(Ok(Error::ExceedsPerTx))
+    );
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&bad), &10),
+        Err(Ok(Error::DestNotAllowed))
+    );
+    // a muxed address of an allowed destination is allowed
+    t.c()
+        .withdraw(&id, &t.token, MuxedAddress::new(ok.clone(), 5), &300);
+    t.c().withdraw(&id, &t.token, mx(&ok), &200);
+    assert_eq!(t.c().spent(&id, &t.token).spent, 500);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&ok), &1),
+        Err(Ok(Error::ExceedsPeriod))
+    );
+    // a failed attempt does not count towards the window
+    let start = t.env.ledger().timestamp();
+    t.env.ledger().set_timestamp(start + 3_599);
+    assert_eq!(
+        t.c().try_withdraw(&id, &t.token, mx(&ok), &1),
+        Err(Ok(Error::ExceedsPeriod))
+    );
+    t.env.ledger().set_timestamp(start + 3_600);
+    assert_eq!(t.c().spent(&id, &t.token).spent, 0);
+    t.c().withdraw(&id, &t.token, mx(&ok), &300);
+    assert_eq!(t.tok().balance(&ok), 800);
+    assert_eq!(t.free(id), 9_200);
+}
+
+#[test]
+fn owner_may_tighten_alone_but_loosening_needs_admin() {
+    let t = T::new();
+    let d1 = Address::generate(&t.env);
+    let d2 = Address::generate(&t.env);
+    let start = t.pol(1_000, 5_000, 3_600, &[d1.clone(), d2.clone()]);
+    let (id, owner) = t.owned_sub(Controller::Owner, start);
+    // tighter: lower caps, longer window, fewer destinations -> owner only
+    t.c()
+        .set_policy(&id, &t.pol(500, 4_000, 7_200, core::slice::from_ref(&d1)));
+    let a = t.env.auths();
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].0, owner);
+    // looser -> owner AND admin
+    t.c()
+        .set_policy(&id, &t.pol(0, 4_000, 7_200, core::slice::from_ref(&d1)));
+    let a: std::vec::Vec<Address> = t.env.auths().into_iter().map(|x| x.0).collect();
+    assert_eq!(a.len(), 2);
+    assert!(a.contains(&owner) && a.contains(&t.admin));
+    // admin-controlled sub: admin only
+    let (id2, _) = t.owned_sub(Controller::Admin, t.policy());
+    t.c().set_policy(&id2, &t.pol(10, 0, 0, &[]));
+    let a = t.env.auths();
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].0, t.admin);
+    assert_eq!(
+        t.c().try_set_policy(&id2, &t.pol(-1, 0, 0, &[])),
+        Err(Ok(Error::BadPolicy))
+    );
+}
+
+#[test]
+fn owner_alone_cannot_loosen() {
+    let t = T::new();
+    let (id, owner) = t.owned_sub(Controller::Owner, t.pol(100, 0, 0, &[]));
+    let looser = t.pol(200, 0, 0, &[]);
+    // Only the owner signs: the admin's require_auth fails.
+    use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
+    use soroban_sdk::IntoVal;
+    t.env.mock_auths(&[MockAuth {
+        address: &owner,
+        invoke: &MockAuthInvoke {
+            contract: &t.vault,
+            fn_name: "set_policy",
+            args: (id, looser.clone()).into_val(&t.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(t.c().try_set_policy(&id, &looser).is_err());
+    let tighter = t.pol(50, 0, 0, &[]);
+    t.env.mock_auths(&[MockAuth {
+        address: &owner,
+        invoke: &MockAuthInvoke {
+            contract: &t.vault,
+            fn_name: "set_policy",
+            args: (id, tighter.clone()).into_val(&t.env),
+            sub_invokes: &[],
+        },
+    }]);
+    t.c().set_policy(&id, &tighter);
+    assert_eq!(t.c().sub(&id).unwrap().policy.per_tx_max, 50);
+}
+
+#[test]
+fn tighten_relation_cases() {
+    use crate::rules::policy_tightens as tt;
+    let t = T::new();
+    let a = Address::generate(&t.env);
+    let b = Address::generate(&t.env);
+    let p = |x: i128, m: i128, s: u64, d: &[Address]| t.pol(x, m, s, d);
+    assert!(tt(&p(0, 0, 0, &[]), &p(0, 0, 0, &[])));
+    assert!(tt(&p(5, 0, 0, &[]), &p(0, 0, 0, &[])));
+    assert!(!tt(&p(0, 0, 0, &[]), &p(5, 0, 0, &[])));
+    assert!(!tt(&p(6, 0, 0, &[]), &p(5, 0, 0, &[])));
+    assert!(tt(&p(0, 10, 60, &[]), &p(0, 0, 0, &[])));
+    assert!(!tt(&p(0, 10, 59, &[]), &p(0, 10, 60, &[])));
+    assert!(!tt(&p(0, 11, 60, &[]), &p(0, 10, 60, &[])));
+    assert!(!tt(&p(0, 0, 0, &[]), &p(0, 10, 60, &[])));
+    assert!(tt(
+        &p(0, 0, 0, core::slice::from_ref(&a)),
+        &p(0, 0, 0, &[a.clone(), b.clone()])
+    ));
+    assert!(!tt(
+        &p(0, 0, 0, &[]),
+        &p(0, 0, 0, core::slice::from_ref(&a))
+    ));
+    assert!(!tt(
+        &p(0, 0, 0, core::slice::from_ref(&b)),
+        &p(0, 0, 0, core::slice::from_ref(&a))
+    ));
+}
+
+#[test]
+fn admin_assigns_house_funds_and_rules_run() {
+    let t = T::new();
+    let save = t.sub(Vec::new(&t.env));
+    let id = t.sub(vec![&t.env, split(5_000, Dest::Sub(save))]);
+    // a payment to an id that does not exist lands in the house account
+    t.pay_w(42, 1_000);
+    t.c().credit(&t.keeper, &vec![&t.env, t.dep(1, 42, 1_000)]);
+    assert_eq!(t.free(HOUSE), 1_000);
+    assert_eq!(
+        t.c().try_assign_house(&t.token, &id, &1_001),
+        Err(Ok(Error::InsufficientFunds))
+    );
+    assert_eq!(
+        t.c().try_assign_house(&t.token, &77, &1),
+        Err(Ok(Error::UnknownSub))
+    );
+    t.c().assign_house(&t.token, &id, &600);
+    let a = t.env.auths();
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].0, t.admin);
+    assert_eq!(t.free(HOUSE), 400);
+    assert_eq!(t.free(id), 300);
+    assert_eq!(t.free(save), 300);
+    assert_eq!(t.c().liabilities(&t.token), 1_000);
+    assert_eq!(t.c().slack(&t.token), 0);
+}
+
+#[test]
+fn assign_house_needs_admin() {
+    let t = T::new();
+    let id = t.sub(Vec::new(&t.env));
+    t.pay_w(42, 1_000);
+    t.c().credit(&t.keeper, &vec![&t.env, t.dep(1, 42, 1_000)]);
+    t.env.set_auths(&[]);
+    assert!(t.c().try_assign_house(&t.token, &id, &100).is_err());
+    assert_eq!(t.free(HOUSE), 1_000);
+}
+
+fn policy_strategy() -> impl Strategy<Value = (i128, i128, u64, u8)> {
+    (
+        prop_oneof![Just(0i128), 1i128..1_000],
+        prop_oneof![Just(0i128), 1i128..10_000],
+        1u64..10_000,
+        0u8..8,
+    )
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
+
+    /// Tightening is reflexive and transitive, and a tighter policy never
+    /// lets through a withdrawal the older one refused.
+    #[test]
+    fn tighten_is_a_preorder(a in policy_strategy(), b in policy_strategy(), c in policy_strategy(), amt in 1i128..2_000) {
+        let t = T::new();
+        let pool: std::vec::Vec<Address> = (0..3).map(|_| Address::generate(&t.env)).collect();
+        let mk = |(x, m, s, mask): (i128, i128, u64, u8)| {
+            let d: std::vec::Vec<Address> = pool.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, a)| a.clone()).collect();
+            t.pol(x, m, s, &d)
+        };
+        let (pa, pb, pc) = (mk(a), mk(b), mk(c));
+        use crate::rules::policy_tightens as tt;
+        prop_assert!(tt(&pa, &pa));
+        if tt(&pa, &pb) && tt(&pb, &pc) { prop_assert!(tt(&pa, &pc)); }
+        if tt(&pa, &pb) {
+            let allows = |p: &SpendPolicy, dest: &Address| (p.per_tx_max == 0 || amt <= p.per_tx_max)
+                && (p.period_max == 0 || amt <= p.period_max)
+                && (p.allowed_dests.is_empty() || p.allowed_dests.contains(dest));
+            for d in &pool { if allows(&pa, d) { prop_assert!(allows(&pb, d)); } }
+        }
+    }
+
+    /// Deposits, withdrawals and house assignments keep the books exact:
+    /// liabilities == sum of internal balances == the vault's token balance.
+    #[test]
+    fn withdraw_conservation(ops in proptest::collection::vec((0u8..3, 10i128..100_000), 1..12)) {
+        let t = T::new();
+        let save = t.sub(Vec::new(&t.env));
+        let (id, _) = t.owned_sub(Controller::Admin, t.policy());
+        t.c().set_rules(&id, &vec![&t.env, split(3_333, Dest::Sub(save))]);
+        let out = Address::generate(&t.env);
+        let mut paid_in = 0i128;
+        for (kind, amt) in ops {
+            match kind {
+                0 => { t.fund(id, amt); paid_in += amt; }
+                1 => { let f = t.free(id); if f > 0 { t.c().withdraw(&id, &t.token, mx(&out), &(amt.min(f))); } }
+                _ => {
+                    let n = t.c().cursor() + 1;
+                    t.pay_w(9_999, amt);
+                    t.c().credit(&t.keeper, &vec![&t.env, t.dep(n, 9_999, amt)]);
+                    paid_in += amt;
+                    t.c().assign_house(&t.token, &id, &(amt / 2 + 1));
+                }
+            }
+            let inside = t.free(id) + t.free(save) + t.free(HOUSE);
+            prop_assert_eq!(t.c().liabilities(&t.token), inside);
+            prop_assert_eq!(t.tok().balance(&t.vault), inside);
+            prop_assert_eq!(inside + t.tok().balance(&out), paid_in);
+        }
+    }
+}
+
+#[test]
+fn zero_amount_events_are_skipped_not_fatal() {
+    let t = T::new();
+    let id = t.sub(Vec::new(&t.env));
+    t.pay_w(id, 500);
+    let zero = Deposit {
+        event_id: 1,
+        token: t.token2.clone(),
+        sub_id: id,
+        amount: 0,
+    };
+    let n = t
+        .c()
+        .credit(&t.keeper, &vec![&t.env, zero, t.dep(2, id, 500)]);
+    assert_eq!(n, 1);
+    assert_eq!(t.c().cursor(), 2);
+    assert_eq!(t.free(id), 500);
+}

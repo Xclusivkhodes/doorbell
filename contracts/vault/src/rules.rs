@@ -151,6 +151,37 @@ pub fn validate_policy(p: &SpendPolicy) -> Result<(), Error> {
     Ok(())
 }
 
+/// A limit where 0 means "no limit": `new` is at least as strict as `old`.
+fn limit_tighter(new: i128, old: i128) -> bool {
+    old == 0 || (new > 0 && new <= old)
+}
+
+/// True when `new` allows nothing that `old` did not: every cap is equal or
+/// lower, the rate window is equal or longer, and the destination list is a
+/// subset. An owner may apply such a change alone; loosening needs the admin too.
+pub fn policy_tightens(new: &SpendPolicy, old: &SpendPolicy) -> bool {
+    if !limit_tighter(new.per_tx_max, old.per_tx_max) {
+        return false;
+    }
+    if old.period_max > 0
+        && (new.period_max == 0
+            || new.period_max > old.period_max
+            || new.period_secs < old.period_secs)
+    {
+        return false;
+    }
+    if !old.allowed_dests.is_empty()
+        && (new.allowed_dests.is_empty()
+            || new
+                .allowed_dests
+                .iter()
+                .any(|d| !old.allowed_dests.contains(&d)))
+    {
+        return false;
+    }
+    true
+}
+
 fn matches(rule_token: &Option<Address>, token: &Address) -> bool {
     match rule_token {
         None => true,

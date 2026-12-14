@@ -113,3 +113,36 @@ pub struct Frozen {
     pub sub_id: u64,
     pub frozen: bool,
 }
+
+/// Money left a sub-account through `withdraw` (owner-authorized, within policy).
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Withdrawn {
+    #[topic]
+    pub sub_id: u64,
+    pub token: Address,
+    pub to: Address,
+    /// Set when the destination was a muxed (M/W) address.
+    pub to_muxed_id: Option<u64>,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PolicySet {
+    #[topic]
+    pub sub_id: u64,
+    /// true when the new policy is at least as strict as the old one.
+    pub tightened: bool,
+}
+
+/// The admin moved unattributed funds from the house account to a sub-account
+/// (its rules ran, as for a late deposit; a `credited` event precedes this).
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HouseAssigned {
+    #[topic]
+    pub to_sub: u64,
+    pub token: Address,
+    pub amount: i128,
+}
