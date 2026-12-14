@@ -1094,3 +1094,226 @@ fn zero_amount_events_are_skipped_not_fatal() {
     assert_eq!(t.c().cursor(), 2);
     assert_eq!(t.free(id), 500);
 }
+
+// ---------------------------------------------------------------- golden vectors for the TS rule preview
+// Deterministic scenarios run through the real engine. The output is committed
+// at golden/preview-vectors.json; packages/sdk/test/preview.test.ts replays the
+// same scenarios through previewDeposit() and must match to the unit.
+// Regenerate with: GOLDEN_WRITE=1 cargo test -p doorbell-vault golden
+
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn range(&mut self, lo: u64, hi: u64) -> u64 {
+        lo + self.next() % (hi - lo + 1)
+    }
+    fn chance(&mut self, pct: u64) -> bool {
+        self.next() % 100 < pct
+    }
+}
+
+fn tok_json(t: &Option<u8>) -> std::string::String {
+    match t {
+        None => "null".into(),
+        Some(0) => "\"A\"".into(),
+        Some(_) => "\"B\"".into(),
+    }
+}
+
+#[test]
+fn golden_preview_vectors() {
+    use std::fmt::Write as _;
+    let mut rng = Lcg(0x9E37_79B9_7F4A_7C15);
+    let mut out = std::string::String::from("{\n  \"source\": \"contracts/vault/src/test.rs golden_preview_vectors (real engine)\",\n  \"scenarios\": [\n");
+    let n = 48;
+    for s in 0..n {
+        let t = T::new();
+        let e = &t.env;
+        let toks = [t.token.clone(), t.token2.clone()];
+        let save = t.sub(Vec::new(e));
+        let ext: std::vec::Vec<Address> = (0..4).map(|_| Address::generate(e)).collect();
+        let start = e.ledger().timestamp();
+        let pick_tok = |r: &mut Lcg| -> Option<u8> {
+            match r.range(0, 3) {
+                0 | 1 => None,
+                2 => Some(0),
+                _ => Some(1),
+            }
+        };
+        let mut rules = Vec::new(e);
+        let mut rj: std::vec::Vec<std::string::String> = std::vec::Vec::new();
+        if rng.chance(70) {
+            let tk = pick_tok(&mut rng);
+            let bps = rng.range(1, 4_000) as u32;
+            let to_sub = rng.chance(60);
+            let dest = if to_sub {
+                Dest::Sub(save)
+            } else {
+                Dest::External(ext[1].clone())
+            };
+            rules.push_back(Rule::Split(Split {
+                token: tk.map(|i| toks[i as usize].clone()),
+                bps,
+                dest,
+            }));
+            rj.push(std::format!(
+                "{{\"kind\":\"split\",\"token\":{},\"bps\":{},\"dest\":{}}}",
+                tok_json(&tk),
+                bps,
+                if to_sub {
+                    "{\"sub\":\"save\"}".into()
+                } else {
+                    std::string::String::from("{\"external\":\"X1\"}")
+                }
+            ));
+        }
+        if rng.chance(60) {
+            let tk = pick_tok(&mut rng);
+            let k = rng.range(1, 3);
+            let mut shares = Vec::new(e);
+            let mut sj: std::vec::Vec<std::string::String> = std::vec::Vec::new();
+            for i in 0..k {
+                let bps = rng.range(1, 1_500) as u32;
+                shares.push_back(Share {
+                    to: ext[(2 + i as usize) % 4].clone(),
+                    bps,
+                });
+                sj.push(std::format!(
+                    "{{\"to\":\"X{}\",\"bps\":{}}}",
+                    (2 + i) % 4,
+                    bps
+                ));
+            }
+            rules.push_back(Rule::Beneficiaries(Beneficiaries {
+                token: tk.map(|i| toks[i as usize].clone()),
+                shares,
+            }));
+            rj.push(std::format!(
+                "{{\"kind\":\"beneficiaries\",\"token\":{},\"shares\":[{}]}}",
+                tok_json(&tk),
+                sj.join(",")
+            ));
+        }
+        let locks = if rng.chance(60) { rng.range(1, 2) } else { 0 };
+        for _ in 0..locks {
+            let tk = pick_tok(&mut rng);
+            let bps = rng.range(1, 10_000) as u32;
+            let rel = start + rng.range(10, 5_000);
+            rules.push_back(Rule::TimeLock(TimeLock {
+                token: tk.map(|i| toks[i as usize].clone()),
+                bps,
+                release_at: rel,
+            }));
+            rj.push(std::format!(
+                "{{\"kind\":\"timeLock\",\"token\":{},\"bps\":{},\"releaseAt\":\"{}\"}}",
+                tok_json(&tk),
+                bps,
+                rel
+            ));
+        }
+        if rng.chance(50) {
+            let tk = pick_tok(&mut rng);
+            let th = if rng.chance(20) {
+                0
+            } else {
+                rng.range(1, 2_000_000) as i128
+            };
+            rules.push_back(Rule::SweepOver(SweepOver {
+                token: tk.map(|i| toks[i as usize].clone()),
+                threshold: th,
+                dest: ext[0].clone(),
+            }));
+            rj.push(std::format!(
+                "{{\"kind\":\"sweepOver\",\"token\":{},\"threshold\":\"{}\",\"dest\":\"X0\"}}",
+                tok_json(&tk),
+                th
+            ));
+        }
+        let id = t.sub(rules);
+        let _ = write!(
+            out,
+            "    {{\"name\":\"s{}\",\"start\":\"{}\",\"rules\":[{}],\"steps\":[\n",
+            s,
+            start,
+            rj.join(",")
+        );
+        let steps = rng.range(1, 6);
+        let mut now = start;
+        let mut ev = 0u128;
+        for k in 0..steps {
+            now += rng.range(0, 2_500);
+            e.ledger().set_timestamp(now);
+            let ti = if rng.chance(70) { 0usize } else { 1usize };
+            let amount: i128 = if rng.chance(25) {
+                rng.range(10, 999) as i128
+            } else {
+                rng.range(1_000, 10_000_000) as i128
+            };
+            ev += 1;
+            let token = toks[ti].clone();
+            let payer = Address::generate(e);
+            StellarAssetClient::new(e, &token).mint(&payer, &amount);
+            TokenClient::new(e, &token).transfer(
+                &payer,
+                &MuxedAddress::new(t.vault.clone(), id),
+                &amount,
+            );
+            let before_save = t.c().balance(&save, &token).free;
+            let ext_before: std::vec::Vec<i128> = ext
+                .iter()
+                .map(|a| TokenClient::new(e, &token).balance(a))
+                .collect();
+            t.c().credit(
+                &t.keeper,
+                &vec![
+                    e,
+                    Deposit {
+                        event_id: ev,
+                        token: token.clone(),
+                        sub_id: id,
+                        amount,
+                    },
+                ],
+            );
+            // raw stored balance (not the view, which pre-releases matured tranches)
+            let b: Balance = e.as_contract(&t.vault, || crate::storage::bal(e, id, &token));
+            let save_delta = t.c().balance(&save, &token).free - before_save;
+            let ext_delta: std::vec::Vec<std::string::String> = ext
+                .iter()
+                .zip(ext_before.iter())
+                .map(|(a, b0)| std::format!("\"{}\"", TokenClient::new(e, &token).balance(a) - b0))
+                .collect();
+            let tr: std::vec::Vec<std::string::String> = b
+                .locked
+                .iter()
+                .map(|x| {
+                    std::format!(
+                        "{{\"releaseAt\":\"{}\",\"amount\":\"{}\"}}",
+                        x.release_at,
+                        x.amount
+                    )
+                })
+                .collect();
+            let _ = write!(out, "      {{\"at\":\"{}\",\"token\":\"{}\",\"amount\":\"{}\",\"expect\":{{\"free\":\"{}\",\"locked\":[{}],\"toSave\":\"{}\",\"external\":[{}]}}}}{}\n",
+                now, if ti == 0 { "A" } else { "B" }, amount, b.free, tr.join(","), save_delta, ext_delta.join(","), if k + 1 < steps { "," } else { "" });
+        }
+        let _ = write!(out, "    ]}}{}\n", if s + 1 < n { "," } else { "" });
+    }
+    out.push_str("  ]\n}\n");
+    let path = std::format!("{}/golden/preview-vectors.json", env!("CARGO_MANIFEST_DIR"));
+    if std::env::var("GOLDEN_WRITE").is_ok() {
+        std::fs::create_dir_all(std::format!("{}/golden", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        std::fs::write(&path, &out).unwrap();
+    }
+    let committed = std::fs::read_to_string(&path)
+        .expect("golden/preview-vectors.json missing: run with GOLDEN_WRITE=1");
+    assert_eq!(
+        committed, out,
+        "engine output changed: regenerate golden vectors and check the TS preview"
+    );
+}
