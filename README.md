@@ -5,7 +5,7 @@
 people, lock until a date, or sweep anything over a threshold. The vault's admin is a guardian smart account with a
 delegated primary signer (Protocol 27, CAP-71) and a post-quantum ML-DSA-65 recovery key (Protocol 30, CAP-87).
 
-> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Status: **days 4–5 of the build** — testnet only, unaudited.
+> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Status: **days 6–8 of the build** — testnet only, unaudited.
 
 ## Provenance
 The idea and technical design were researched before the hackathon opened (reading Stellar docs and running throwaway
@@ -27,11 +27,12 @@ period, starting Dec 14, 2026 16:00 UTC**; the git history shows it.
 - `packages/sdk` (`@doorbell/sdk`) — W addresses, guardian auth builders (delegated primary + ML-DSA), recovery keys,
   vault/guardian event decoders (tested against events captured from real testnet transactions), and the keeper engine.
 - `apps/keeper` — the keeper daemon (`npm run keeper`): batches of 10, stateless (restarts from the on-chain cursor), safe to run twice.
+- `apps/web` — the dashboard and the public `/pay` page (`npm run web`). It connects through Stellar Wallets Kit or a throwaway testnet key and can create an org (guardian + vault + seed backup). It covers sub-accounts with W-addresses and /pay QR codes, a rules editor whose live preview matches the contract engine to the unit (golden vectors), spending policy, ML-DSA recovery, and keeper health. Every number is read from testnet. See [docs/dashboard.md](docs/dashboard.md).
 - `npm run setup` — idempotent testnet deploy with throwaway keys; `npm run redeploy` for fresh addresses.
 - Proven on testnet with real transactions: [day 1 gates](docs/gates/day1.md) · [vault, G3 budget and live e2e](docs/gates/day2-day3.md) ·
   [withdrawals, policy, keeper, E2E #1 with XLM + USDC, guardian hardening](docs/gates/day4-day5.md).
 
-Coming next: the CLI, the dashboard and `/pay` page.
+Coming next: the CLI, demo video and submission polish.
 
 ## Quick start
 Requirements: Node ≥ 22.12, and (only to rebuild contracts) Rust 1.91.1 via `rust-toolchain.toml` + Stellar CLI 30.0.1.
@@ -42,13 +43,16 @@ npm run gates          # setup + G1 + G2 + platform check, prints tx links
 npm run e2e            # live vault e2e on a fresh vault: keeper + atomic paths, replay/over-credit rejected on-chain
 npm run gate:g3        # credit() budget for N=1,5,10 deposits with 4 rules
 npm run e2e:1          # live E2E #1: 4 subs, XLM + DEX-bought testnet USDC, keeper, withdraw/policy, house, claims
+npm run web            # dashboard + /pay on http://127.0.0.1:5173
 npm run keeper         # keeper daemon for the setup vault (add -- --once for one pass)
 npm test               # contract tests + typecheck + TS unit tests
 ```
 Nothing is seeded or mocked: the app starts empty and every number comes from testnet.
 
 ## Stack
-Protocol 30 · soroban-sdk `=30.0.0` · Rust 1.91.1 · Stellar CLI 30.0.1 · `@stellar/stellar-sdk` 17.4.0 · `@noble/post-quantum` 0.8.0 · Node ≥ 22.12
+Protocol 30 · soroban-sdk `=30.0.0` · Rust 1.91.1 · Stellar CLI 30.0.1 · `@stellar/stellar-sdk` 17.4.0 · `@noble/post-quantum` 0.8.0 · React 19 + Vite 8 · Stellar Wallets Kit 2.8.0 · Node ≥ 22.12
+
+UI design (tokens, fonts, brand and mockups) comes from the project's design teammate; `apps/web` uses the tokens and component CSS as plain CSS. The fonts are SIL OFL (Familjen Grotesk, Instrument Sans, IBM Plex Mono).
 
 ## Security
 Testnet only. Unaudited. Keys live in `.doorbell/` (gitignored) and are throwaway testnet keys. Only the guardian's

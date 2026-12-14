@@ -8,7 +8,8 @@
     "node": ">=22.12"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/web"
   ],
   "scripts": {
     "build:contracts": "bash scripts/build-contracts.sh",
@@ -18,7 +19,7 @@
     "gate:g2": "tsx scripts/gates/g2-recovery.ts",
     "check:testnet": "tsx scripts/check-testnet.ts",
     "gates": "npm run setup && npm run gate:g1 && npm run gate:g2 && npm run check:testnet",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "test:ts": "tsx --test packages/*/test/*.test.ts",
     "test:contracts": "cargo test --workspace",
     "test": "npm run test:contracts && npm run typecheck && npm run test:ts",
@@ -27,7 +28,8 @@
     "e2e": "tsx scripts/e2e/vault-live.ts",
     "keeper": "tsx apps/keeper/main.ts",
     "e2e:1": "tsx scripts/e2e/e2e1-live.ts",
-    "fixtures:capture": "tsx scripts/capture-fixtures.ts"
+    "fixtures:capture": "tsx scripts/capture-fixtures.ts",
+    "web": "npm run dev -w @doorbell/web"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

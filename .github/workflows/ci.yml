@@ -52,6 +52,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:ts
+      - run: npm run build -w @doorbell/web
 
   testnet-gates:
     if: github.event_name == 'workflow_dispatch' && inputs.testnet

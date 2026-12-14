@@ -1,0 +1,322 @@
+{
+  "note": "Dashboard (apps/web) run against the live testnet deployment on 2026-12-14. Every row below is an event read back from testnet; the transactions were made through the UI (headless Chrome) except the plain SAC transfer to a W-address (a script, as any contract-aware wallet would) and the keeper pass (npm run keeper -- --once).",
+  "vault": "CBI5TTUHKRCNXA2H5FLK4H7OTTQYLLN7WSBE5452I7XWTTHMZYXLA4KU",
+  "guardian": "CABUJIZRS3FCCKX77WQEAMQJG44U573CZNOCN6BJ5GDVBI5EVHTQLWYD",
+  "readAtLedger": 6249882,
+  "vaultEvents": [
+    {
+      "name": "sub_registered",
+      "ledger": 6249755,
+      "tx": "fb54fdc88730262d689cf9f8c787249dd68240818db7e2171633c4ae6169c31b",
+      "fields": {
+        "subId": "1",
+        "label": "Ama's design studio",
+        "owner": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS"
+      }
+    },
+    {
+      "name": "rules_set",
+      "ledger": 6249755,
+      "tx": "fb54fdc88730262d689cf9f8c787249dd68240818db7e2171633c4ae6169c31b",
+      "fields": {
+        "subId": "1",
+        "count": 0
+      }
+    },
+    {
+      "name": "sub_registered",
+      "ledger": 6249756,
+      "tx": "bfbfa7dae05485102261f92d06952d7b01d6079fbd408bc6cb46a761f8fe0222",
+      "fields": {
+        "subId": "2",
+        "label": "Tax reserve",
+        "owner": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS"
+      }
+    },
+    {
+      "name": "rules_set",
+      "ledger": 6249756,
+      "tx": "bfbfa7dae05485102261f92d06952d7b01d6079fbd408bc6cb46a761f8fe0222",
+      "fields": {
+        "subId": "2",
+        "count": 0
+      }
+    },
+    {
+      "name": "rules_set",
+      "ledger": 6249761,
+      "tx": "9c609106d200444b244f854bbaddd00869f133e4ef83bdcbe8c37d647ed81093",
+      "fields": {
+        "subId": "1",
+        "count": 4
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249767,
+      "tx": "65b468f40b14760db0b5b8862f1b8564508f38e094aeeffcb71a0f50c48fb1da",
+      "fields": {
+        "toSub": "2",
+        "amount": "240000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249767,
+      "tx": "65b468f40b14760db0b5b8862f1b8564508f38e094aeeffcb71a0f50c48fb1da",
+      "fields": {
+        "subId": "1",
+        "amount": "1200000000",
+        "eventId": "0",
+        "kept": "630000000",
+        "locked": "270000000",
+        "paidOut": "60000000",
+        "toClaims": "0",
+        "toSubs": "240000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249768,
+      "tx": "452d43931802c9534d62e1f28ace9b6637b95b9331d16420de0e46c6a9dab406",
+      "fields": {
+        "toSub": "2",
+        "amount": "151000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249768,
+      "tx": "452d43931802c9534d62e1f28ace9b6637b95b9331d16420de0e46c6a9dab406",
+      "fields": {
+        "subId": "1",
+        "amount": "755000000",
+        "eventId": "0",
+        "kept": "370000000",
+        "locked": "169875000",
+        "paidOut": "64125000",
+        "toClaims": "0",
+        "toSubs": "151000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249769,
+      "tx": "bcb09b8f1d149a825ae135c6720511ff9803c94b8baa2f68740ce99df2eb3651",
+      "fields": {
+        "subId": "2",
+        "amount": "400000000",
+        "eventId": "0",
+        "kept": "400000000",
+        "locked": "0",
+        "paidOut": "0",
+        "toClaims": "0",
+        "toSubs": "0",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249771,
+      "tx": "834a4465f71b0454d17823394274df1d2769b99aeb18af98f03b257abcf85267",
+      "fields": {
+        "toSub": "2",
+        "amount": "66000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249771,
+      "tx": "834a4465f71b0454d17823394274df1d2769b99aeb18af98f03b257abcf85267",
+      "fields": {
+        "subId": "1",
+        "amount": "330000000",
+        "eventId": "0",
+        "kept": "0",
+        "locked": "74250000",
+        "paidOut": "189750000",
+        "toClaims": "0",
+        "toSubs": "66000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249777,
+      "tx": "d9bc125af982476045d49ba1cb185d797d77adf5e61d55092d494b3d34a04a97",
+      "fields": {
+        "toSub": "2",
+        "amount": "120000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249777,
+      "tx": "d9bc125af982476045d49ba1cb185d797d77adf5e61d55092d494b3d34a04a97",
+      "fields": {
+        "subId": "1",
+        "amount": "600000000",
+        "eventId": "0",
+        "kept": "0",
+        "locked": "135000000",
+        "paidOut": "345000000",
+        "toClaims": "0",
+        "toSubs": "120000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249780,
+      "tx": "a5c4a15db2fccc6e6b745e2aedb432c6d5aeee5c18575a1624faefa32510fa5b",
+      "fields": {
+        "toSub": "2",
+        "amount": "25000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249780,
+      "tx": "a5c4a15db2fccc6e6b745e2aedb432c6d5aeee5c18575a1624faefa32510fa5b",
+      "fields": {
+        "subId": "1",
+        "amount": "125000000",
+        "eventId": "0",
+        "kept": "0",
+        "locked": "28125000",
+        "paidOut": "71875000",
+        "toClaims": "0",
+        "toSubs": "25000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249797,
+      "tx": "44c2ddcbc04dfe18419567566ce76a3df7053ab8cda3ca6f791a0bbead748c7a",
+      "fields": {
+        "subId": "2",
+        "amount": "250000000",
+        "eventId": "115288313538409947222507520",
+        "kept": "250000000",
+        "locked": "0",
+        "paidOut": "0",
+        "toClaims": "0",
+        "toSubs": "0",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "withdrawn",
+      "ledger": 6249801,
+      "tx": "8ff7f6b0ccd4b1167bbbebf7e804ac89322b2fc8291e36809f2d1585ece732ed",
+      "fields": {
+        "subId": "1",
+        "amount": "100000000",
+        "to": "GCMHJNPMPCDE2M77H5SRSZUD4UPC2NDBX23XSQJYNNTVTTUJCRK4G2E7",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "policy_set",
+      "ledger": 6249811,
+      "tx": "dda7ec541a71dc4195e1fa95d6b3034cc7efc1621217c5aff3c1e23d1c20e1f7",
+      "fields": {
+        "subId": "1",
+        "tightened": true
+      }
+    },
+    {
+      "name": "moved",
+      "ledger": 6249863,
+      "tx": "fb65721aed4f54506b1332da0fe81316dcf8e304cae1b8db3e156997ff240b27",
+      "fields": {
+        "toSub": "2",
+        "amount": "36000000",
+        "fromSub": "1",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    },
+    {
+      "name": "credited",
+      "ledger": 6249863,
+      "tx": "fb65721aed4f54506b1332da0fe81316dcf8e304cae1b8db3e156997ff240b27",
+      "fields": {
+        "subId": "1",
+        "amount": "180000000",
+        "eventId": "0",
+        "kept": "94500000",
+        "locked": "40500000",
+        "paidOut": "9000000",
+        "toClaims": "0",
+        "toSubs": "36000000",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+      }
+    }
+  ],
+  "guardianEvents": [
+    {
+      "name": "recovery_started",
+      "ledger": 6249820,
+      "tx": "aeee5ecddb535582ff0da618dde2c17a47f4b9ae0b24eaaff075b1d5c1c3e668",
+      "fields": {
+        "newPrimary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
+        "readyAt": "1797272873"
+      }
+    },
+    {
+      "name": "recovery_finished",
+      "ledger": 6249847,
+      "tx": "82902f730a16f3bdef90f415a8456e643de57649e96a005e6dafed77be0444bc",
+      "fields": {
+        "newPrimary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS"
+      }
+    },
+    {
+      "name": "primary_changed",
+      "ledger": 6249847,
+      "tx": "82902f730a16f3bdef90f415a8456e643de57649e96a005e6dafed77be0444bc",
+      "fields": {
+        "newPrimary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS"
+      }
+    },
+    {
+      "name": "recovery_started",
+      "ledger": 6249848,
+      "tx": "c1f3a463e6cef2e7fbbb9d1d98493f236db131c49660ec7eaf492f1c4941b387",
+      "fields": {
+        "newPrimary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
+        "readyAt": "1797273013"
+      }
+    },
+    {
+      "name": "recovery_cancelled",
+      "ledger": 6249849,
+      "tx": "f8d6eb9d6872a4769f02554d43eba25ee861edaa1c9ca90bcf341102bb3394a7",
+      "fields": {
+        "newPrimary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS"
+      }
+    }
+  ],
+  "createOrgCheck": {
+    "note": "Separate org deployed from the UI Create flow with a fresh throwaway key",
+    "txs": [
+      "43285a0cbc1b4d06650cac0b76bc21914ddac81d7a8e514dea4afd3f1afdba23",
+      "caad05ebe446a2946a387cb2daf494cbf50efc3b892a6fc27929b0d27532ce67",
+      "4c67f7a019292f40ba18b1f3245317112a847e73f37f0b3093c62b8c53dc3f02",
+      "891d4571212c6efb8fa2b99c6c0167a0d1f130cecadf6491362ba40ce4f50bb5"
+    ]
+  }
+}

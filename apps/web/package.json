@@ -1,0 +1,33 @@
+{
+  "name": "@doorbell/web",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Doorbell dashboard and public /pay page (reads everything from Stellar testnet)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@doorbell/sdk": "0.1.0",
+    "@noble/post-quantum": "0.8.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "buffer": "6.0.3",
+    "lucide-react": "1.91.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7"
+  },
+  "devDependencies": {
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.3",
+    "typescript": "5.9.3"
+  }
+}
