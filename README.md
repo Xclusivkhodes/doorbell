@@ -115,7 +115,7 @@ Optional, more live checks: `npm run e2e:1` (4 subs, XLM + DEX-bought USDC, with
 | Per-tx budget: 4 rules, 10 deposits = 15.95 M instr, 11,760 B events; max payouts fit 4 per tx | [`36195e00…`](https://stellar.expert/explorer/testnet/tx/36195e008e0e896ed0d38d33bd259b92833a03094cec17f50d8ad717175c512f) · [`655860bf…`](https://stellar.expert/explorer/testnet/tx/655860bf1990c75538858e74136b89390369653d7886635aa13a9429fce51fcd) | [day9-g3.json](docs/evidence/day9-g3.json) |
 | Keeper adapts to the event limit (10 → 5 → 3) | [`7724e37d…`](https://stellar.expert/explorer/testnet/tx/7724e37d4bc144ad715cd8ae6464add68179a50c6980d76bc957975210c59467) · [`a0de13af…`](https://stellar.expert/explorer/testnet/tx/a0de13afce308d3a0056c51b5786f31402ae8ac6e32c8040eeef9b4308acda0f) | [ADR 0004](docs/adr/0004-keeper-batch-sizing.md) |
 
-All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md).
+All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md).
 Raw JSON: [`docs/evidence/`](docs/evidence/).
 
 ## Code quality
