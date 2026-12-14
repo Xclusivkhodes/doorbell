@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { checkRules } from '../lib/validate.ts';
 import { Link, useParams } from 'react-router-dom';
 import { StrKey } from '@stellar/stellar-sdk';
 import { previewDeposit, type Rule } from '@doorbell/sdk';
@@ -13,38 +14,6 @@ import { duration, fmtAmount, parseAmount, trunc, utc } from '../lib/format.ts';
 const toPct = (bps: number) => String(bps / 100);
 const fromPct = (s: string) => Math.round(Number(s || '0') * 100);
 const isAddr = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
-
-/** Client-side mirror of rules::validate, for instant feedback (the contract re-checks). */
-export function checkRules(rules: Rule[], selfId: bigint, subIds: bigint[], now: bigint): string | undefined {
-  if (rules.length > 8) return 'At most 8 rules';
-  let routes = 0;
-  for (const r of rules) {
-    if (r.kind === 'split') {
-      if (r.bps < 0 || r.bps > 10000) return 'Percentages must be 0 to 100';
-      if ('sub' in r.dest && (r.dest.sub === selfId || !subIds.includes(r.dest.sub))) return 'Pick another existing sub-account as the split destination';
-      if ('external' in r.dest && !isAddr(r.dest.external)) return 'Split destination must be a G… or C… address';
-      routes++;
-    } else if (r.kind === 'beneficiaries') {
-      if (!r.shares.length || r.shares.length > 8) return 'A beneficiaries rule needs 1 to 8 shares';
-      if (r.shares.some((s) => !isAddr(s.to))) return 'Every beneficiary needs a G… or C… address';
-      routes += r.shares.length;
-    } else if (r.kind === 'timeLock') {
-      if (r.releaseAt <= now) return 'Lock release time must be in the future (ledger time ' + utc(Number(now) * 1000) + ')';
-    } else if (r.kind === 'sweepOver') {
-      if (r.threshold < 0n) return 'Sweep threshold must not be negative';
-      if (!isAddr(r.dest)) return 'Sweep destination must be a G… or C… address';
-      routes++;
-    }
-  }
-  if (routes > 16) return 'At most 16 payout routes';
-  const splitBps = (r: Rule) => (r.kind === 'split' ? r.bps : r.kind === 'beneficiaries' ? r.shares.reduce((a, s) => a + s.bps, 0) : 0);
-  const any = rules.filter((r) => !r.token).reduce((a, r) => a + splitBps(r), 0);
-  for (const t of TOKENS) {
-    const sum = any + rules.filter((r) => r.token === t.id).reduce((a, r) => a + splitBps(r), 0);
-    if (sum > 10000) return 'Splits and beneficiaries for ' + t.symbol + ' add up to ' + sum / 100 + '% (max 100%)';
-  }
-  return undefined;
-}
 
 function TokenSel({ v, on }: { v?: string; on(t?: string): void }) {
   return <select className="input sm" style={{ width: 130 }} value={v ?? ''} onChange={(e) => on(e.target.value || undefined)}><option value="">Any token</option>{TOKENS.map((t) => <option key={t.id} value={t.id}>{t.symbol} only</option>)}</select>;
@@ -69,7 +38,7 @@ export default function RulesEditor() {
   }, [act, sid, amt]);
   const now = snap?.ledgerTime ?? 0n;
   const others = (snap?.subs ?? []).filter((s) => s.id !== sid);
-  const err = draft && snap ? checkRules(draft, sid, snap.subs.map((s) => s.id), now) : undefined;
+  const err = draft && snap ? checkRules(draft, { selfId: sid, subIds: snap.subs.map((s) => s.id), now, vaultId: snap.vaultId, allowedTokens: snap.config.tokens }, (t) => tokenById(t).symbol) : undefined;
   const amount = parseAmount(amt);
   const bal = snap?.balances[String(sid)]?.[tok] ?? { free: 0n, locked: [] };
   const preview = useMemo(() => (draft && amount && !err ? previewDeposit(draft, tok, amount, bal, now) : undefined), [draft, amount, tok, bal, now, err]);

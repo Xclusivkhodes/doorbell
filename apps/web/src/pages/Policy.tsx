@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { policyError, policyTightens } from '../lib/validate.ts';
 import { Link, useParams } from 'react-router-dom';
 import { StrKey } from '@stellar/stellar-sdk';
 import type { SpendPolicy } from '@doorbell/sdk';
@@ -9,14 +10,6 @@ import { readSpent, setPolicy } from '../lib/vault.ts';
 import { TOKENS } from '../lib/net.ts';
 import { duration, fmtAmount, parseAmount, trunc, utc } from '../lib/format.ts';
 
-/** Mirror of rules::policy_tightens: true when the new policy allows nothing the old one did not. */
-export function policyTightens(n: SpendPolicy, o: SpendPolicy): boolean {
-  const tighter = (a: bigint, b: bigint) => b === 0n || (a > 0n && a <= b);
-  if (!tighter(n.perTxMax, o.perTxMax)) return false;
-  if (o.periodMax > 0n && (n.periodMax === 0n || n.periodMax > o.periodMax || n.periodSecs < o.periodSecs)) return false;
-  if (o.allowedDests.length && (!n.allowedDests.length || n.allowedDests.some((d) => !o.allowedDests.includes(d)))) return false;
-  return true;
-}
 const amt = (v: bigint) => (v === 0n ? '' : fmtAmount(v, 7, 0).replace(/,/g, ''));
 
 export default function Policy() {
@@ -42,7 +35,7 @@ export default function Policy() {
   if (!sub) return <Shell active="/subs" crumbs={<b>Policy</b>}><Empty title="No such sub-account" /></Shell>;
 
   const next: SpendPolicy = { perTxMax: parseAmount(perTx || '0') ?? -1n, periodMax: parseAmount(periodMax || '0') ?? -1n, periodSecs: BigInt(Math.round(Number(periodHours || '0') * 3600)), allowedDests: dests };
-  const invalid = next.perTxMax < 0n || next.periodMax < 0n || (next.periodMax > 0n && next.periodSecs === 0n) || dests.length > 8;
+  const invalid = policyError(next) !== undefined;
   const tight = policyTightens(next, sub.policy);
   const ownerCtl = sub.controller === 'Owner';
   const youOwner = signer?.address === sub.owner;

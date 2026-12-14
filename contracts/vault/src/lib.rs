@@ -28,6 +28,8 @@ mod types;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
+mod test_golden_validation;
+#[cfg(test)]
 mod test_hardening;
 
 pub use error::Error;
