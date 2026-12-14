@@ -5,7 +5,7 @@
 // event id at or below its cursor.
 import { Address, Operation, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { DoorbellError, type Chain, type TxResult } from './chain.ts';
-import { batchScVal, depositScVal, findDeposits, ledgerOfEventId, type Deposit } from './vault.ts';
+import { attributeClawbacks, batchScVal, depositScVal, findDeposits, ledgerOfEventId, type Deposit } from './vault.ts';
 
 /** Measured on testnet (G3): 13 deposits fit the 16 KiB event budget, 14 do not. */
 export const KEEPER_BATCH = 10;
@@ -13,6 +13,8 @@ export const KEEPER_BATCH = 10;
 export const VAULT_ERR = { NotKeeper: 1, Paused: 2, TokenNotAllowed: 3, Replay: 5, Insolvent: 6, BadBatch: 20 } as const;
 /** Errors that say "stop and retry later", never "this payment is bad". */
 const NOT_THE_PAYMENTS_FAULT: number[] = [VAULT_ERR.NotKeeper, VAULT_ERR.Paused, VAULT_ERR.Replay, VAULT_ERR.BadBatch];
+/** Quarantine reason for a payment a SAC clawback took before it was credited (vault error codes are < 100). */
+export const REASON_CLAWED_BACK = 100;
 /** How often the daemon runs the permissionless TTL upkeep (vault + guardian). */
 export const TTL_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
@@ -97,18 +99,35 @@ export class Keeper {
     const health = await chain.server.getHealth();
     const fromCursor = cursorBefore > 0n ? ledgerOfEventId(cursorBefore) : 0;
     const scannedFrom = Math.max(floorLedger, fromCursor, health.oldestLedger);
-    const { deposits, latestLedger } = await findDeposits(chain.server, { vaultId, tokens, startLedger: scannedFrom, cursor: cursorBefore });
+    const { deposits, clawbacks, latestLedger } = await findDeposits(chain.server, { vaultId, tokens, startLedger: scannedFrom, cursor: cursorBefore });
     const result: TickResult = { cursorBefore, cursorAfter: cursorBefore, found: deposits.length, credited: [], quarantined: [], txs: [], scannedFrom, latestLedger };
-    await this.process(deposits, result);
+    await this.process(deposits, result, attributeClawbacks(deposits, clawbacks));
     result.cursorAfter = await this.cursor();
     return result;
   }
 
   /** Credits `deposits` (in event order) in batches, quarantining any that credit() rejects on its own. */
-  async process(deposits: Deposit[], result: Pick<TickResult, 'credited' | 'quarantined' | 'txs' | 'raced'>): Promise<void> {
-    for (let i = 0; i < deposits.length; i += this.batchSize) {
-      if ((await this.creditBatch(deposits.slice(i, i + this.batchSize), result)) === 'stop') break;
+  async process(
+    deposits: Deposit[],
+    result: Pick<TickResult, 'credited' | 'quarantined' | 'txs' | 'raced'>,
+    clawedBack: Set<bigint> = new Set(),
+  ): Promise<void> {
+    let batch: Deposit[] = [];
+    const flush = async (): Promise<'ok' | 'stop'> => {
+      const b = batch;
+      batch = [];
+      return b.length ? this.creditBatch(b, result) : 'ok';
+    };
+    for (const d of deposits) {
+      if (clawedBack.has(d.eventId)) {
+        if ((await flush()) === 'stop') return;
+        if ((await this.sendQuarantine(d, REASON_CLAWED_BACK, result)) === 'stop') return;
+        continue;
+      }
+      batch.push(d);
+      if (batch.length === this.batchSize && (await flush()) === 'stop') return;
     }
+    await flush();
   }
 
   private quarantineOp(d: Deposit, reason: number): xdr.Operation {
@@ -179,6 +198,11 @@ export class Keeper {
       const code = contractErrorCode(err);
       if (!isSimulationRejection(err) || (code ?? 0) !== reason) throw err;
     }
+    return this.sendQuarantine(d, reason, result);
+  }
+
+  private async sendQuarantine(d: Deposit, reason: number, result: Pick<TickResult, 'credited' | 'quarantined' | 'txs' | 'raced'>): Promise<'ok' | 'stop'> {
+    const { chain } = this.opts;
     const prepared = await chain.prepare(this.quarantineOp(d, reason));
     const tx = await chain.send(prepared.tx, prepared.cpuInstructions);
     result.txs.push({ ...tx, resources: prepared.resources });

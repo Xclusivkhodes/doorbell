@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Keypair, scValToNative, type xdr } from '@stellar/stellar-sdk';
-import { DoorbellError, Keeper, type Chain, type Deposit, type TickResult } from '../src/index.ts';
+import { DoorbellError, Keeper, REASON_CLAWED_BACK, attributeClawbacks, type Chain, type Deposit, type TickResult } from '../src/index.ts';
 
 const VAULT = 'CBI5TTUHKRCNXA2H5FLK4H7OTTQYLLN7WSBE5452I7XWTTHMZYXLA4KU';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -113,4 +113,26 @@ test('a failure that clears on the confirm retry is credited, not quarantined', 
   await k.process([dep(1)], r);
   assert.deepEqual(sent.map((c) => c.fn), ['credit']);
   assert.equal(r.quarantined.length, 0);
+});
+
+test('attributeClawbacks: a clawback takes the uncredited payments before it, newest first', () => {
+  // P1 100, clawback 60, P2 50, P3 30 (the live drill): P1 is the one clawed back.
+  const deps = [dep(1, 100n), dep(3, 50n), dep(4, 30n)];
+  assert.deepEqual([...attributeClawbacks(deps, [{ eventId: 2n, token: XLM, amount: 60n }])], [1n]);
+  // 150 clawed after P1 and P2: both (newest first), never the later P3.
+  assert.deepEqual([...attributeClawbacks([dep(1, 100n), dep(2, 100n), dep(4, 30n)], [{ eventId: 3n, token: XLM, amount: 150n }])].sort(), [1n, 2n]);
+  // Other tokens, and clawbacks before any uncredited payment, attribute nothing.
+  assert.equal(attributeClawbacks(deps, [{ eventId: 2n, token: 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU', amount: 60n }]).size, 0);
+  assert.equal(attributeClawbacks(deps, [{ eventId: 0n, token: XLM, amount: 60n }]).size, 0);
+});
+
+test('process: clawed-back payments are quarantined (reason 100) in order, the rest credit in batches', async () => {
+  const sent: Call[] = [];
+  const k = new Keeper({ chain: scriptedChain(new Map(), sent), vaultId: VAULT, floorLedger: 0, confirmDelayMs: 0 });
+  const r = fresh();
+  await k.process([1, 2, 3, 4].map((n) => dep(n)), r, new Set([2n]));
+  assert.deepEqual(
+    sent.map((c) => `${c.fn}:${c.ids.join(',')}${c.reason !== undefined ? '#' + c.reason : ''}`),
+    ['credit:1', `quarantine:2#${REASON_CLAWED_BACK}`, 'credit:3,4'],
+  );
 });
