@@ -31,7 +31,7 @@ for (const s of golden.scenarios) {
     const rules = s.rules.map(toRule);
     const bal: Record<string, SubBalance> = { A: { free: 0n, locked: [] }, B: { free: 0n, locked: [] } };
     s.steps.forEach((st: any, k: number) => {
-      const p = previewDeposit(rules, st.token, BigInt(st.amount), bal[st.token], BigInt(st.at));
+      const p = previewDeposit(rules, st.token, BigInt(st.amount), bal[st.token]!, BigInt(st.at));
       bal[st.token] = p.balance;
       const where = s.name + ' step ' + k;
       assert.equal(p.balance.free.toString(), st.expect.free, where + ' free');
@@ -41,7 +41,7 @@ for (const s of golden.scenarios) {
       const ext = [0n, 0n, 0n, 0n];
       for (const l of p.legs) {
         const to = l.kind === 'share' || l.kind === 'sweep' ? l.to : l.kind === 'split' && 'external' in l.dest ? l.dest.external : null;
-        if (to) ext[Number(to.slice(1))] += l.amount;
+        if (to) ext[Number(to.slice(1))]! += (l as { amount: bigint }).amount;
       }
       assert.deepEqual(ext.map(String), st.expect.external, where + ' external');
       // conservation within the deposit

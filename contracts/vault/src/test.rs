@@ -1126,6 +1126,11 @@ fn tok_json(t: &Option<u8>) -> std::string::String {
 }
 
 #[test]
+#[allow(
+    clippy::write_with_newline,
+    clippy::explicit_counter_loop,
+    clippy::needless_borrows_for_generic_args
+)]
 fn golden_preview_vectors() {
     use std::fmt::Write as _;
     let mut rng = Lcg(0x9E37_79B9_7F4A_7C15);
