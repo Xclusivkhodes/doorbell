@@ -86,7 +86,7 @@ async function main(): Promise<void> {
   const issuer = await newFundedKey(chain);
   const ic = new Chain(issuer);
   const asset = new Asset('DBS', issuer.publicKey());
-  saveThrowawayKey(`soak-DBS-issuer-¤{issuer.publicKey().slice(0, 6)}`, issuer); // to top up the vault after the clawback
+  saveThrowawayKey(`soak-DBS-issuer-${issuer.publicKey().slice(0, 6)}`, issuer); // to top up the vault after the clawback
   const sac = asset.contractId(chain.passphrase);
   await classic(ic, [Operation.setOptions({ setFlags: (AuthRevocableFlag | AuthClawbackEnabledFlag) as 10 })]);
   await classic(ic, [Operation.changeTrust({ asset, source: payers[0]!.source.publicKey() }), Operation.payment({ destination: payers[0]!.source.publicKey(), asset, amount: '500' })], [payers[0]!.source]);

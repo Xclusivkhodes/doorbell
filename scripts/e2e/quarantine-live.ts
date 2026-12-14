@@ -62,7 +62,7 @@ async function main(): Promise<void> {
   const ic = new Chain(issuer);
   const pc = new Chain(payer);
   const asset = new Asset('DBQ', issuer.publicKey());
-  saveThrowawayKey(`drill-DBQ-issuer-¤{issuer.publicKey().slice(0, 6)}`, issuer);
+  saveThrowawayKey(`drill-DBQ-issuer-${issuer.publicKey().slice(0, 6)}`, issuer);
   const sac = asset.contractId(chain.passphrase);
   console.log(`issuer ${issuer.publicKey()} asset DBQ sac ${sac}`);
 
