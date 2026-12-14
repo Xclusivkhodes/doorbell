@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { asset } from '../lib/live.ts';
+import { LIVE_VAULT, asset } from '../lib/live.ts';
 import { Link, useNavigate } from 'react-router-dom';
 import { Keypair } from '@stellar/stellar-sdk';
 import { ArrowDown, DoorOpen, KeyRound, Split, Wallet, ShieldCheck, Info } from 'lucide-react';
@@ -27,6 +27,24 @@ export default function Connect() {
       saveLocalKey(kp);
       app.useLocal(localSigner(kp));
       next();
+    } catch (e) {
+      setErr(explainError(e));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  // Judges and visitors: one click from a cold browser to the project's own
+  // testnet vault. Reuses this browser's key, or makes a Friendbot-funded one.
+  const exploreLive = async () => {
+    if (!LIVE_VAULT) return;
+    setErr(undefined);
+    try {
+      const kp = existing ?? Keypair.random();
+      if (!existing) { setBusy('Funding with Friendbot'); await friendbot(kp.publicKey()); saveLocalKey(kp); }
+      app.useLocal(localSigner(kp));
+      app.addOrg(LIVE_VAULT);
+      nav('/overview');
     } catch (e) {
       setErr(explainError(e));
     } finally {
@@ -77,6 +95,12 @@ export default function Connect() {
               </div>
             )}
             {err && <div className="err" style={{ padding: '8px 20px 0' }}>{err}</div>}
+            {LIVE_VAULT && !app.signer && (
+              <div className="stack" style={{ padding: '4px 10px 12px', gap: 4 }}>
+                <button className="btn btn-secondary" disabled={!!busy} onClick={() => void exploreLive()}>Just looking? Explore the live vault</button>
+                <span className="hint" style={{ fontSize: 12 }}>Opens the project's own testnet vault with {existing ? "this browser's key" : 'a new throwaway testnet key'}. You can read everything; changes need the vault's guardian.</span>
+              </div>
+            )}
             <div className="cc-foot"><Info {...I} size={14} />Keys stay in this browser. Paying someone? Open their /pay link instead: you do not need an organisation.</div>
           </div>
         </div>
