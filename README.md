@@ -61,7 +61,7 @@ The current app deployment ([deployment.json](docs/evidence/deployment.json)) fr
 | Circle USDC SAC (allow-listed) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | testnet USDC |
 
 Sub-account 4 ("Soak shop": 20% to savings, 5% beneficiary, 30% locked for a day, sweep over 300 XLM) took the 36-minute soak.
-Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAAASVP6`.
+Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAASVP6`.
 
 ## Verify in 5 minutes (judge path)
 **No install (1 min):** open any link above or in [the evidence table](#evidence). Each one is a real testnet transaction, including the ones
