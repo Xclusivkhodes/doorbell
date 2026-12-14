@@ -22,7 +22,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { Chain, Keeper, REASON_CLAWED_BACK, contractErrorCode, txUrl, unpackEventId, wAddress, type Rule, type TxResult } from '@doorbell/sdk';
-import { chainFor, loadOrCreateKeys, recordEvidence, requireDeployment } from '../lib/state.ts';
+import { chainFor, loadOrCreateKeys, recordEvidence, requireDeployment, saveThrowawayKey } from '../lib/state.ts';
 import { XLM, must, newFundedKey, payW, registerSub, waitForDeposits } from '../lib/bench.ts';
 import { asAdmin, ensureToken, vaultCall, vaultView } from '../lib/vault-admin.ts';
 
@@ -62,6 +62,7 @@ async function main(): Promise<void> {
   const ic = new Chain(issuer);
   const pc = new Chain(payer);
   const asset = new Asset('DBQ', issuer.publicKey());
+  saveThrowawayKey(`drill-DBQ-issuer-${issuer.publicKey().slice(0, 6)}`, issuer);
   const sac = asset.contractId(chain.passphrase);
   console.log(`issuer ${issuer.publicKey()} asset DBQ sac ${sac}`);
 

@@ -183,7 +183,7 @@ export class Keeper {
       // Nothing was credited: halve the batch (and keep the smaller size).
       const size = Math.ceil(batch.length / 2);
       this.batchSize = Math.min(this.batchSize, size);
-      this.log(`batch of ¤{batch.length} hit a network resource limit on-chain; retrying in batches of ¤{size}`, { hash: tx.hash, opResult: tx.opResult });
+      this.log(`batch of ${batch.length} hit a network resource limit on-chain; retrying in batches of ${size}`, { hash: tx.hash, opResult: tx.opResult });
       for (let i = 0; i < batch.length; ) {
         const n = this.batchSize; // may shrink further inside the recursive call
         if ((await this.creditBatch(batch.slice(i, i + n), result)) === 'stop') return 'stop';

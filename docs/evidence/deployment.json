@@ -1,0 +1,21 @@
+{
+  "note": "Public part of .doorbell/deployment.json for the app deployment used by the soak, drill and dashboard (no keys).",
+  "network": "testnet",
+  "generation": 2,
+  "guardian": {
+    "contractId": "CDDTKBFF7BUWZ7UEL6FZTJBRMPJKT7AQXYFYDV72NBSQ3JVOKTLXYGCN",
+    "wasmHash": "467739e5be187e6fefb1c13165f857bf635b888f3e452da1fa99759cfa3de275",
+    "deployTx": "98adcbbca61706e3b8a41cfd80916058e3a8a5022d52ace058b94051ff380ec7",
+    "recoveryDelaySecs": 120
+  },
+  "vault": {
+    "contractId": "CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV",
+    "wasmHash": "e6b8829a6b30bc16f53f09ee73d8bebdcd05da0eb80cc013098b2a08800b83c6",
+    "deployTx": "6b50f38d1d4a710919ad0f3127a71c96d140f148e61a03f6d1b6b43ae2ca2fb9",
+    "deployLedger": 6250073,
+    "tokens": {
+      "XLM": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "USDC": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+    }
+  }
+}

@@ -1,80 +1,146 @@
 # Doorbell
 
-**Programmable deposit addresses on Stellar.** One Doorbell vault gives every customer their own deposit address
-(a Protocol 30 `W…` address), and each customer's rules run when money lands: auto-save a percentage, split between
-people, lock until a date, or sweep anything over a threshold. The vault's admin is a guardian smart account with a
-delegated primary signer (Protocol 27, CAP-71) and a post-quantum ML-DSA-65 recovery key (Protocol 30, CAP-87).
+**Programmable deposit addresses on Stellar.** One Doorbell vault gives every customer their own deposit address, a
+Protocol 30 `W…` address, and runs that customer's rules the moment money lands: auto-save a percentage, split it between
+people, lock part of it until a date, or sweep anything over a threshold. Each sub-account has its own spending policy. The
+business's admin key is a guardian smart account with a **post-quantum ML-DSA-65 recovery key that's verified on-chain**, so
+losing the main key (or one day having it broken) is recoverable without a custodian.
 
-> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Status: **days 9–10 of the build (hardening)** — testnet only, unaudited.
+> Built for **Stellar Hacks: Full Orbit** (DoraHacks). Testnet only, unaudited. Every number and link below comes from a real
+> testnet transaction; nothing is seeded or mocked.
 
 ## Provenance
 The idea and technical design were researched before the hackathon opened (reading Stellar docs and running throwaway
 experiments). **None of that research code is in this repository. All code here was written during the submission
 period, starting Dec 14, 2026 16:00 UTC**; the git history shows it.
 
-## What works today
-- `contracts/vault` — pooled sub-accounts, each with a `W…` deposit address and up to 8 rules (split to a sub-account or address,
-  multi-beneficiary split, time lock, sweep over threshold). Two ways money comes in:
-  - **atomic** `deposit(from, token, W…, amount)` — rules run in the sender's own transaction;
-  - **keeper** `credit(batch)` — for plain SAC transfers to a `W…` address; strictly increasing event cursor (no replays),
-    on-chain solvency check (a keeper can't credit money that never arrived), dust floor, unknown ids parked in a house account.
-  Failed payouts become claims; the admin can only take slack (funds nobody is owed).
-  Money out: the owner's `withdraw` (free balance only, never locked tranches) within a per-sub `SpendPolicy`
-  (per-tx cap, per-period cap, allowed destinations). An owner can tighten their own policy alone; loosening needs the
-  admin too. The admin can freeze a sub and reassign house funds to a sub (its rules run), but can never withdraw a sub's money.
-- `contracts/guardian` — the admin account: CAP-71 delegated primary, ML-DSA-65 recovery with a delay that only the
-  primary can cancel; key changes by the primary cancel a pending recovery.
-- `packages/sdk` (`@doorbell/sdk`) — W addresses, guardian auth builders (delegated primary + ML-DSA), recovery keys,
-  vault/guardian event decoders (tested against events captured from real testnet transactions), and the keeper engine.
-- **Keeper robustness.** A payment that can't be credited (a USDC/SAC clawback, a token taken off the allow-list, a host trap) is
-  **quarantined** on-chain: the cursor moves past it, everything behind it is still credited, and the dashboard lists it with
-  Release / Drop for the guardian. The keeper reads SAC `clawback` events and attributes them to the right payment. A frozen
-  beneficiary trustline turns that payout into a claim. Permissionless `extend_ttl` on both contracts keeps idle state alive
-  (the daemon runs it every 6 h).
-- `apps/keeper` — the keeper daemon (`npm run keeper`): batches of up to 10 (halves when a batch hits the per-tx event limit),
-  stateless (restarts from the on-chain cursor), safe to run twice. Soaked for 36 min on testnet with real payments.
-- `apps/web` — the dashboard and the public `/pay` page (`npm run web`). It connects through Stellar Wallets Kit or a throwaway testnet key and can create an org (guardian + vault + seed backup). It covers sub-accounts with W-addresses and /pay QR codes, a rules editor whose live preview matches the contract engine to the unit (golden vectors), spending policy, ML-DSA recovery, and keeper health. Every number is read from testnet. See [docs/dashboard.md](docs/dashboard.md).
-- `npm run setup` — idempotent testnet deploy with throwaway keys; `npm run redeploy` for fresh addresses.
-- Proven on testnet with real transactions: [day 1 gates](docs/gates/day1.md) · [vault, G3 budget and live e2e](docs/gates/day2-day3.md) ·
-  [withdrawals, policy, keeper, E2E #1 with XLM + USDC, guardian hardening](docs/gates/day4-day5.md) ·
-  [hardening: quarantine, soak, G3 re-measure](docs/gates/day9-day10.md) · [security pass](docs/security.md) ·
-  [ADR 0001: DeFindex adapter cut](docs/adr/0001-cut-defindex-adapter.md).
+## The problem, and who it's for
+Apps that hold pooled customer money (payroll, remittance, marketplaces, neobanks, savings apps, community treasuries) have to
+work out **who each incoming payment belongs to**, then **do something with it**: put 20% into savings, pay a supplier their
+share, hold a deposit until a date. Today that's memos people forget (and contract calls can't carry), one account per customer
+(fees and clutter), or an off-chain ledger the customer has to trust.
 
-Coming next: the CLI, demo video and submission polish.
+Protocol 30's W-addresses solve the first half: one contract plus a `u64` id is a unique address per customer, for free. But a
+W-address only *tags* a payment; no code runs when money arrives. **Doorbell is the second half:** each W-address belongs to a
+sub-account with on-chain rules and a spending policy, enforced by the contract, with every balance provable on-chain.
 
-## Quick start
-Requirements: Node ≥ 22.12, and (only to rebuild contracts) Rust 1.91.1 via `rust-toolchain.toml` + Stellar CLI 30.0.1.
-```bash
-npm ci
-npm run setup          # Friendbot-funds throwaway keys in .doorbell/, deploys guardian + vault, allow-lists XLM + USDC
-npm run gates          # setup + G1 + G2 + platform check, prints tx links
-npm run e2e            # live vault e2e on a fresh vault: keeper + atomic paths, replay/over-credit rejected on-chain
-npm run gate:g3        # credit() budget for N=1,5,10 deposits with 4 rules (G3_SCENARIO=maxpayout for 16 payouts each)
-npm run e2e:1          # live E2E #1: 4 subs, XLM + DEX-bought testnet USDC, keeper, withdraw/policy, house, claims
-npm run e2e:quarantine # live clawback drill: clawed-back payment quarantined, the rest credited, admin release
-npm run test:golden    # contract-generated golden vectors vs the SDK preview and the dashboard's validation
-npm run web            # dashboard + /pay on http://127.0.0.1:5173 (Vite picks the next free port if it's taken)
-npm run keeper         # keeper daemon for the setup vault (-- --once for one pass, -- --ttl for one TTL upkeep)
-npm run soak -- --minutes 35   # with the keeper running: real payments trickle in, then every one is checked
-npm test               # contract tests + typecheck + TS unit tests
+## Protocol 30, concretely
+| Feature | Where it's used | Proof on testnet |
+|---|---|---|
+| **W-addresses** (CAP-84 muxed contract addresses, SEP-23 encoding) | Every sub-account's deposit address is `W(vault, sub_id)`. `vault.deposit(from, token, to: MuxedAddress, amount)` and `withdraw(…, to: MuxedAddress, …)` take W/M addresses ([`contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs)). The keeper decodes the SAC `transfer` event's `to_muxed_id` ([`packages/sdk/src/vault.ts`](packages/sdk/src/vault.ts)). | Pay to W, then keeper credit [`044d9c9f…`](https://stellar.expert/explorer/testnet/tx/044d9c9f4d6ee304242cb25e65f1fbe87a7f71191c135ab2b806783827ae60e6) → [`deae8537…`](https://stellar.expert/explorer/testnet/tx/deae853750b839637b3112dd2ec17a92c112ba1d89b1b0b12c31f63a72150b5b); atomic deposit [`7b8aaca6…`](https://stellar.expert/explorer/testnet/tx/7b8aaca627088b37d325db7913ac8f8102579af74cc8b75a092c94fef5d2a014) |
+| **ML-DSA-65 verify host function** (CAP-87, FIPS 204) | The guardian's recovery signer: `env.crypto().ml_dsa_65_verify(&key, &msg, &sig, &ctx)` inside `__check_auth`, with a 1,952-byte public key, a 3,309-byte signature and the context `doorbell-guardian:v1` ([`contracts/guardian/src/lib.rs`](contracts/guardian/src/lib.rs)). Signing happens in the browser or Node with `@noble/post-quantum`. | Valid signature [`6f9d63aa…`](https://stellar.expert/explorer/testnet/tx/6f9d63aad5235ce4981f15398caff4e7686c120dfb17b2b08de7bf5bc79d91ad); forged signature **fails on-chain** [`35a3f87b…`](https://stellar.expert/explorer/testnet/tx/35a3f87be2616124fb66a6e4c0f8c94da41abd7398d2a552e6f9bb50b1325c42) |
+| Delegated auth (Protocol 27, CAP-71) | The guardian's primary signer is a delegated G-account (exactly one delegate, which must equal the stored primary). | Primary call [`d7b4d79a…`](https://stellar.expert/explorer/testnet/tx/d7b4d79ad0b84819a8a3a16cc3279f139fd5c8a0c5d0ec87623c4ed0b273b04d); impostor delegate fails [`f9427004…`](https://stellar.expert/explorer/testnet/tx/f94270043f1405eb3a859cdf0b6b288e98b78928d1996c65bbece32317965178) |
+
+## Architecture
+```mermaid
+flowchart LR
+  S["Sender: wallet via /pay, CLI, or a contract"] -- "SAC transfer(from, W…, amount)" --> SAC["SAC token<br/>XLM / Circle USDC"]
+  S -- "deposit(from, token, W…, amount)<br/>rules run in the sender's tx" --> V
+  SAC -- "transfer event<br/>{amount, to_muxed_id}" --> K["Keeper (stateless)<br/>apps/keeper"]
+  K -- "credit(batch)<br/>cursor + solvency checked" --> V["doorbell-vault<br/>sub-accounts, rules, policies,<br/>quarantine, claims"]
+  V -- "payouts (try_transfer)<br/>failures become claims" --> P["Beneficiaries / other subs / sweep targets"]
+  G["doorbell-guardian (admin)<br/>CAP-71 primary +<br/>ML-DSA-65 recovery + delay"] -- "admin auth" --> V
+  D["Dashboard + /pay<br/>apps/web (no backend)"] -- "views + getEvents" --> V
+  D -- "signs as owner / primary / ML-DSA seed" --> G
 ```
-Nothing is seeded or mocked: the app starts empty and every number comes from testnet.
 
-**Open the setup vault in the dashboard.** `npm run setup` writes the vault id to `.doorbell/deployment.json` (`vault.contractId`).
-In the dashboard: **Connect** → paste the `primary` secret from `.doorbell/keys.json` (it controls the guardian, so you can act
-as admin) or create a throwaway key (view and pay only) → **Orgs** → **Open** → paste the vault id. Or create a new org from
-the browser. Run `npm run keeper` next to it so payments to the W-addresses get credited.
+Design decisions: [ADR 0001 DeFindex cut](docs/adr/0001-cut-defindex-adapter.md) ·
+[0002 W-addresses + keeper credit](docs/adr/0002-w-addresses-and-keeper-credit.md) ·
+[0003 ML-DSA recovery with delay](docs/adr/0003-guardian-ml-dsa-recovery.md) ·
+[0004 batch sizing and halving](docs/adr/0004-keeper-batch-sizing.md) ·
+[0005 tighten-alone policy](docs/adr/0005-policy-tighten-alone.md).
 
-On npm 11 `npm ci` warns that some install scripts aren't in `allowScripts`. That is harmless here: none of them is needed to run.
+## Live on testnet
+The current app deployment ([deployment.json](docs/evidence/deployment.json)) from `npm run setup` (wasm hashes match [`artifacts/SHA256SUMS`](artifacts/SHA256SUMS); setup checks them before uploading):
+
+| What | Contract | Notes |
+|---|---|---|
+| Vault | [`CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV`](https://stellar.expert/explorer/testnet/contract/CDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67REJV) | wasm `e6b8829a…800b83c6`, deploy [`6b50f38d…`](https://stellar.expert/explorer/testnet/tx/6b50f38d1d4a710919ad0f3127a71c96d140f148e61a03f6d1b6b43ae2ca2fb9) (ledger 6250073) |
+| Guardian (vault admin) | [`CDDTKBFF7BUWZ7UEL6FZTJBRMPJKT7AQXYFYDV72NBSQ3JVOKTLXYGCN`](https://stellar.expert/explorer/testnet/contract/CDDTKBFF7BUWZ7UEL6FZTJBRMPJKT7AQXYFYDV72NBSQ3JVOKTLXYGCN) | wasm `467739e5…fa9de275`, deploy [`98adcbbc…`](https://stellar.expert/explorer/testnet/tx/98adcbbca61706e3b8a41cfd80916058e3a8a5022d52ace058b94051ff380ec7) |
+| XLM SAC (allow-listed) | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | native |
+| Circle USDC SAC (allow-listed) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | testnet USDC |
+
+Sub-account 4 ("Soak shop": 20% to savings, 5% beneficiary, 30% locked for a day, sweep over 300 XLM) took the 36-minute soak.
+Its deposit address is `WDXMY65HXYOQSQQYRQ7LK4C2IZTTBITKF4NKOWFS6ZUUT6IFRZ67QAAAAAAAAAAAAASVP6`.
+
+## Verify in 5 minutes (judge path)
+**No install (1 min):** open any link above or in [the evidence table](#evidence). Each one is a real testnet transaction, including the ones
+that are *supposed* to fail on-chain.
+
+**Run it yourself (about 4 minutes, Node ≥ 22.12, no Rust needed):**
+```bash
+git clone https://github.com/Xclusivkhodes/doorbell.git && cd doorbell
+npm ci                 # ~10 s
+npm run setup          # ~35 s: Friendbot-funds throwaway keys in .doorbell/, deploys YOUR guardian + vault from artifacts/, allow-lists XLM + USDC
+npm run gates          # ~40 s: G1 delegated primary + impostor rejected, G2 ML-DSA-65 valid + forged signature on-chain, platform check
+npm run e2e            # ~95 s: fresh vault; pay a W-address, keeper credits it, 25% split lands; atomic deposit; unknown id -> house;
+                       #        dust skipped; replayed event, over-credit and non-keeper credit all rejected on-chain; books balance
+npm run web            # dashboard on http://127.0.0.1:5173 (Vite uses the next free port if 5173 is taken)
+```
+Every command prints stellar.expert links for the transactions it sent. `gates` and `e2e` also rewrite `docs/evidence/day1-gates.json` and
+`day3-e2e.json` with *your* run, so `git diff` shows your own tx hashes.
+
+**In the dashboard:** **Connect** → paste the `primary` secret from `.doorbell/keys.json` (it controls your guardian, so you act as admin), or
+create a throwaway key (view and pay only) → **Orgs** → **Open** → paste `vault.contractId` from `.doorbell/deployment.json`. Then:
+open a sub-account, set rules (the live preview matches the contract exactly), open its **/pay** link and pay it from a throwaway key, and run
+`npm run keeper` in another terminal to watch the rules fire. Or **Create** a fresh org from the browser (it generates and asks you to back up an ML-DSA seed).
+
+Optional, more live checks: `npm run e2e:1` (4 subs, XLM + DEX-bought USDC, withdraw and policy, claims), `npm run e2e:quarantine` (clawback drill),
+`npm run gate:g3` (credit() budget). Full test suite: `npm test` (needs Rust 1.91.1 from `rust-toolchain.toml`).
+
+## What works
+- **Vault** (`contracts/vault`): pooled sub-accounts, each with a W deposit address and up to 8 rules (split to a sub-account or address,
+  multi-beneficiary split, time lock, sweep over a threshold). Money comes in two ways: the keeper `credit(batch)` for plain SAC transfers
+  (strictly increasing event cursor, per-token solvency check, dust floor, unknown ids to a house account), or an atomic `deposit`.
+  Failed payouts become claims. Money out: the owner's `withdraw` (free balance only, never locked tranches) within a per-sub `SpendPolicy`,
+  which the owner can tighten alone but can't loosen without the admin. The admin can't withdraw a sub's money; it can only take slack.
+- **Hardening:** payments that can't be credited (a SAC clawback, a token taken off the allow-list, a host trap) are **quarantined** on-chain
+  instead of stalling the queue, and the admin can release or drop them. Permissionless `extend_ttl` on both contracts.
+- **Guardian** (`contracts/guardian`): CAP-71 delegated primary; ML-DSA-65 recovery that only works after a delay, which only the primary can cancel.
+- **Keeper** (`npm run keeper`): stateless (restarts from the on-chain cursor), safe to run twice. Batches of up to 10, halved when a batch hits the per-tx event limit. Runs TTL upkeep every 6 h.
+- **Dashboard + /pay** (`npm run web`, [docs/dashboard.md](docs/dashboard.md)): create or open an org, sub-accounts with W-addresses and QR codes,
+  a rules editor whose preview matches the contract (golden vectors), spending policy, ML-DSA recovery, keeper health, and quarantined payments. No backend.
+- **SDK** (`@doorbell/sdk`): W-address utils, guardian auth builders, event decoders (tested on events captured from real txs), rule preview, keeper engine.
+
+## Evidence
+| Claim | Proof | Write-up |
+|---|---|---|
+| Keeper credits a plain W payment; rules run | [`044d9c9f…`](https://stellar.expert/explorer/testnet/tx/044d9c9f4d6ee304242cb25e65f1fbe87a7f71191c135ab2b806783827ae60e6) → [`deae8537…`](https://stellar.expert/explorer/testnet/tx/deae853750b839637b3112dd2ec17a92c112ba1d89b1b0b12c31f63a72150b5b) | [day3-e2e.json](docs/evidence/day3-e2e.json) |
+| Two keepers race; the loser fails on-chain (Replay) | [`5ead8d5c…`](https://stellar.expert/explorer/testnet/tx/5ead8d5ce81beed772ad2c8fa9478fc49854f7ebf75ccd7144e4f7cf151fd6ac) / [`ca0594cc…`](https://stellar.expert/explorer/testnet/tx/ca0594cc79970f568c65ed9c65ef63dca7173f26d737a83a39bfbd15c99b5ab8) | [day4-day5](docs/gates/day4-day5.md) |
+| Policy: over the per-tx cap fails; owner tightens alone; loosening alone fails | [`443570c0…`](https://stellar.expert/explorer/testnet/tx/443570c01b5b16ca431f965e500b322e57ae918df7d50113f3a5e107ae1e6b06) · [`6db326a0…`](https://stellar.expert/explorer/testnet/tx/6db326a0772253dbc5a6156fccc24b24fe9352f2ba1932023cb67b7797d69896) · [`e3001676…`](https://stellar.expert/explorer/testnet/tx/e3001676a6d82a899d03791e8930663a9c1fe0b3f174fc6d9431f16441950aa8) | [day4-day5](docs/gates/day4-day5.md) |
+| USDC beneficiary without a trustline gets a claim and later claims it | [`d52a801b…`](https://stellar.expert/explorer/testnet/tx/d52a801bc24f79637567310e9feeb8b2f405f487a775723b0155aaa0b2847903) | [day4-day5](docs/gates/day4-day5.md) |
+| ML-DSA-65 recovery: valid, forged fails, primary cancels | [`6f9d63aa…`](https://stellar.expert/explorer/testnet/tx/6f9d63aad5235ce4981f15398caff4e7686c120dfb17b2b08de7bf5bc79d91ad) · [`35a3f87b…`](https://stellar.expert/explorer/testnet/tx/35a3f87be2616124fb66a6e4c0f8c94da41abd7398d2a552e6f9bb50b1325c42) · [`671efd60…`](https://stellar.expert/explorer/testnet/tx/671efd60bd19985b4727df05c3957a85a98b521eaf3d435bbb7b8e8569e8d16e) | [day1-gates.json](docs/evidence/day1-gates.json), [day4-day5](docs/gates/day4-day5.md) |
+| Clawed-back payment quarantined, the rest credited, admin release solvency-checked | [`1e6204ef…`](https://stellar.expert/explorer/testnet/tx/1e6204efb8872f7b03cde03592e346c50f1df21461da4ebd0fd612cb4c4a9956) · [`db782eb4…`](https://stellar.expert/explorer/testnet/tx/db782eb400a42dc054c96195f95d84f180e527d68521f92660244f4ff9c2173b) · [`8991b0ca…`](https://stellar.expert/explorer/testnet/tx/8991b0ca4338407d2f6cb742e2d60f697d2a5206871fc910fed56a2d9b154373) | [day9-day10](docs/gates/day9-day10.md) |
+| 36-min soak: 72 real payments, 71 as expected, p50 5 s, a mid-run restart | [day9-keeper.json](docs/evidence/day9-keeper.json) (`soak`) | [day9-day10](docs/gates/day9-day10.md) |
+| Per-tx budget: 4 rules, 10 deposits = 15.95 M instr, 11,760 B events; max payouts fit 4 per tx | [`36195e00…`](https://stellar.expert/explorer/testnet/tx/36195e008e0e896ed0d38d33bd259b92833a03094cec17f50d8ad717175c512f) · [`655860bf…`](https://stellar.expert/explorer/testnet/tx/655860bf1990c75538858e74136b89390369653d7886635aa13a9429fce51fcd) | [day9-g3.json](docs/evidence/day9-g3.json) |
+| Keeper adapts to the event limit (10 → 5 → 3) | [`7724e37d…`](https://stellar.expert/explorer/testnet/tx/7724e37d4bc144ad715cd8ae6464add68179a50c6980d76bc957975210c59467) · [`a0de13af…`](https://stellar.expert/explorer/testnet/tx/a0de13afce308d3a0056c51b5786f31402ae8ac6e32c8040eeef9b4308acda0f) | [ADR 0004](docs/adr/0004-keeper-batch-sizing.md) |
+
+All gate write-ups: [day 1](docs/gates/day1.md) · [days 2–3](docs/gates/day2-day3.md) · [days 4–5](docs/gates/day4-day5.md) · [days 9–10](docs/gates/day9-day10.md) · [day 11 judge dry run](docs/gates/day11-judge-dry-run.md).
+Raw JSON: [`docs/evidence/`](docs/evidence/).
+
+## Code quality
+- **Tests:** 41 vault tests and 19 guardian tests (Rust, including proptests for conservation: `to_subs + paid_out + claims + locked + kept = amount`),
+  and 81 TypeScript tests (SDK, keeper engine, event decoders on captured testnet events, dashboard validation).
+- **Golden vectors:** the contract's own rule engine and validator produce `contracts/vault/golden/*.json`. The SDK preview and the dashboard's checks replay them, and CI fails if they drift.
+- **CI** (`.github/workflows/ci.yml`): fmt, clippy `-D warnings`, cargo tests, strict `tsc`, TS tests, golden drift check.
+- Checked maths with `overflow-checks = true`; every outbound token call is isolated. Security self-review: [docs/security.md](docs/security.md).
+
+## Limits and accepted risks
+- **Testnet only, unaudited.** Keys in `.doorbell/` are throwaway testnet keys (gitignored).
+- **Classic wallets can't pay a W-address** (a protocol rule: W works only as a contract-call argument). Use `/pay`, the CLI or a contract.
+- **Keeper liveness:** rules on plain transfers run only while some keeper runs. Funds are safe meanwhile. The keeper is trusted to attribute clawbacks and can quarantine, but it can't move money.
+- **Clawback after credit:** if an issuer claws back a payment that was already credited, the vault is short for that token (negative slack, shown on the dashboard), and the fix is an admin top-up. This happened once in the soak and is still visible on the setup vault (80 DBS, a throwaway test asset).
+- **Only the guardian's authorization is post-quantum;** transaction sources are Ed25519.
+- An issuer `mint` straight to a W-address emits `mint`, not `transfer`. The keeper ignores it, and it stays as slack.
+- **DeFindex yield was cut** ([ADR 0001](docs/adr/0001-cut-defindex-adapter.md)). Savings use a sub-account with a strict policy.
+- Full list: [docs/security.md](docs/security.md#accepted-risks).
 
 ## Stack
 Protocol 30 · soroban-sdk `=30.0.0` · Rust 1.91.1 · Stellar CLI 30.0.1 · `@stellar/stellar-sdk` 17.4.0 · `@noble/post-quantum` 0.8.0 · React 19 + Vite 8 · Stellar Wallets Kit 2.8.0 · Node ≥ 22.12
 
-UI design (tokens, fonts, brand and mockups) comes from the project's design teammate; `apps/web` uses the tokens and component CSS as plain CSS. The fonts are SIL OFL (Familjen Grotesk, Instrument Sans, IBM Plex Mono).
+UI design (tokens, fonts, brand and mockups) comes from the project's design teammate. `apps/web` uses the tokens and component CSS as plain CSS. The fonts are SIL OFL (Familjen Grotesk, Instrument Sans, IBM Plex Mono).
 
-## Security
-Testnet only. Unaudited. Self-review, findings and accepted risks: [docs/security.md](docs/security.md). Keys live in `.doorbell/` (gitignored) and are throwaway testnet keys. Only the guardian's
-*authorization* is post-quantum; the fee-paying transaction source is still Ed25519.
+For contributors and coding agents: [AGENTS.md](AGENTS.md).
 
 ## License
 MIT
