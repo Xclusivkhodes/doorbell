@@ -445,3 +445,21 @@ fn key_changes_by_primary_cancel_pending_recovery() {
         Err(Ok(Error::NoPendingRecovery))
     );
 }
+
+#[test]
+fn anyone_can_extend_the_guardian_ttl() {
+    use soroban_sdk::testutils::storage::Instance as _;
+    let s = setup(60);
+    let ttl = || {
+        s.env
+            .as_contract(&s.guardian, || s.env.storage().instance().get_ttl())
+    };
+    let full = ttl();
+    let seq = s.env.ledger().sequence();
+    s.env.ledger().set_sequence_number(seq + 2 * 17_280);
+    assert!(ttl() < full);
+    // No auths at all: the call is permissionless.
+    s.env.set_auths(&[]);
+    GuardianClient::new(&s.env, &s.guardian).extend_ttl();
+    assert_eq!(ttl(), full);
+}
