@@ -10,8 +10,6 @@ name: keeper
 on:
   schedule:
     - cron: '*/5 * * * *'
-  push: # TEMP: verify before merge; removed in the next commit
-    branches: [day12-hosted]
   workflow_dispatch:
     inputs:
       ttl:
@@ -37,7 +35,7 @@ jobs:
       - name: One keeper pass (+ TTL upkeep every 6 h or on manual runs)
         env:
           DOORBELL_KEEPER_SECRET: ${{ secrets.DOORBELL_KEEPER_SECRET }}
-          MANUAL_TTL: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ttl) }} # TEMP push clause: removed with the push trigger
+          MANUAL_TTL: ${{ github.event_name == 'workflow_dispatch' && inputs.ttl }}
         run: |
           if [ -z "$DOORBELL_KEEPER_SECRET" ]; then echo "DOORBELL_KEEPER_SECRET is not set"; exit 1; fi
           export DOORBELL_VAULT_ID=$(jq -r .vault.contractId docs/evidence/deployment.json)
