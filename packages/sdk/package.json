@@ -1,0 +1,18 @@
+{
+  "name": "@doorbell/sdk",
+  "version": "0.1.0",
+  "description": "Doorbell SDK: programmable W-address deposits and guardian auth on Stellar (Protocol 30).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0",
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}

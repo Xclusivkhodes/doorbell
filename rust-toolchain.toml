@@ -1,0 +1,6 @@
+[toolchain]
+# soroban-sdk 30.0.0 needs Rust >= 1.91.0. Pinned so wasm builds are reproducible.
+channel = "1.91.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32v1-none"]
+profile = "minimal"

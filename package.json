@@ -1,0 +1,32 @@
+{
+  "name": "doorbell",
+  "private": true,
+  "type": "module",
+  "description": "Programmable deposit addresses on Stellar: per-customer W-addresses whose rules fire when money lands.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build:contracts": "bash scripts/build-contracts.sh",
+    "setup": "tsx scripts/setup.ts",
+    "redeploy": "tsx scripts/setup.ts --redeploy",
+    "gate:g1": "tsx scripts/gates/g1-primary.ts",
+    "gate:g2": "tsx scripts/gates/g2-recovery.ts",
+    "check:testnet": "tsx scripts/check-testnet.ts",
+    "gates": "npm run setup && npm run gate:g1 && npm run gate:g2 && npm run check:testnet",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:ts": "tsx --test packages/*/test/*.test.ts",
+    "test:contracts": "cargo test --workspace",
+    "test": "npm run test:contracts && npm run typecheck && npm run test:ts",
+    "lint:contracts": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

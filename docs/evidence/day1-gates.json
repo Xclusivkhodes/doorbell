@@ -1,0 +1,182 @@
+{
+  "G1": {
+    "gate": "G1: guardian __check_auth with a CAP-71 delegated primary signer, signed with @stellar/stellar-sdk 17.4.0",
+    "result": "PASS",
+    "at": "2026-12-14T16:16:08.951Z",
+    "guardian": "CC4UOGQY5FV4JAR2OY753RLICP4GKC5BJWXN54AHHA4GUAZ7RPFHJOLI",
+    "primary": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
+    "primaryOnChain": "GB47YZNUDHLCLQWF46UBWKEDZDASIJFVKXNS6CZ2Q7RINDDKIC5MPBIS",
+    "delegatedPrimaryCall": {
+      "hash": "150cb2de4230ea87202cf4c147963a6d4ef9fe0e0ee3f79c9beba2bfa2c391d0",
+      "status": "SUCCESS",
+      "ledger": 6248261,
+      "feeCharged": "8775",
+      "cpuInstructions": 1961158,
+      "envelopeBytes": 852,
+      "url": "https://stellar.expert/explorer/testnet/tx/150cb2de4230ea87202cf4c147963a6d4ef9fe0e0ee3f79c9beba2bfa2c391d0"
+    },
+    "impostorDelegateCall": {
+      "hash": "9dbb30fc5ae1466ac90c3a4f1aff4f8f889bdf993e1bce403ff0b159eb2135c8",
+      "status": "FAILED",
+      "ledger": 6248263,
+      "feeCharged": "7433",
+      "cpuInstructions": 1961158,
+      "envelopeBytes": 852,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/9dbb30fc5ae1466ac90c3a4f1aff4f8f889bdf993e1bce403ff0b159eb2135c8",
+      "impostor": "GAMY4M3VFTQTO2XWXLC6Y2HQICRJKD7AOFCHOZDO5IFA55QUIJ62SKM3"
+    }
+  },
+  "G2": {
+    "gate": "G2: ML-DSA-65 recovery signature verified inside doorbell-guardian on testnet; forged signature fails on-chain",
+    "result": "PASS",
+    "at": "2026-12-14T16:16:29.032Z",
+    "guardian": "CC4UOGQY5FV4JAR2OY753RLICP4GKC5BJWXN54AHHA4GUAZ7RPFHJOLI",
+    "context": "doorbell-guardian:v1",
+    "recoveryPublicKeyBytes": 1952,
+    "candidatePrimary": "GDOGMBHOV7745EUUMTMIVJXFD4XF37YRLZPGW3TV4EM2RITUZEULS2RS",
+    "forgedSignatureCall": {
+      "hash": "ebc58b089c895f0453abc62bee2aadc23cf894461b87518e8e54177f483b50a0",
+      "status": "FAILED",
+      "ledger": 6248265,
+      "feeCharged": "14069",
+      "cpuInstructions": 3995585,
+      "envelopeBytes": 3964,
+      "resultCode": "txFailed",
+      "opResult": "invokeHostFunctionTrapped",
+      "url": "https://stellar.expert/explorer/testnet/tx/ebc58b089c895f0453abc62bee2aadc23cf894461b87518e8e54177f483b50a0",
+      "pendingAfter": null
+    },
+    "validSignatureCall": {
+      "hash": "353f17581614a1a0af800ca97ad7dd2c4d0f04f9c88014740fcea5999a62ca2c",
+      "status": "SUCCESS",
+      "ledger": 6248266,
+      "feeCharged": "176920",
+      "cpuInstructions": 3995585,
+      "envelopeBytes": 3964,
+      "url": "https://stellar.expert/explorer/testnet/tx/353f17581614a1a0af800ca97ad7dd2c4d0f04f9c88014740fcea5999a62ca2c",
+      "pendingAfter": {
+        "new_primary": "GDOGMBHOV7745EUUMTMIVJXFD4XF37YRLZPGW3TV4EM2RITUZEULS2RS",
+        "ready_at": "1797265103"
+      }
+    },
+    "primaryCancel": {
+      "hash": "7f7f1d62ce1ff83309e7b17cb2b00db1d3752b1a5b69d4d9495b6950e6ac84d7",
+      "status": "SUCCESS",
+      "ledger": 6248267,
+      "feeCharged": "9055",
+      "cpuInstructions": 2016786,
+      "envelopeBytes": 820,
+      "url": "https://stellar.expert/explorer/testnet/tx/7f7f1d62ce1ff83309e7b17cb2b00db1d3752b1a5b69d4d9495b6950e6ac84d7"
+    }
+  },
+  "platform": {
+    "gate": "Platform features on public testnet (Friendbot, Circle USDC + trustline, RPC getEvents)",
+    "result": "PASS",
+    "at": "2026-12-14T16:17:39.484Z",
+    "rpc": "https://soroban-testnet.stellar.org",
+    "checks": [
+      {
+        "name": "rpc getHealth",
+        "ok": true,
+        "detail": {
+          "status": "healthy",
+          "latestLedger": 6248279,
+          "oldestLedger": 6127320,
+          "ledgerRetentionWindow": 120960
+        }
+      },
+      {
+        "name": "rpc protocol 30",
+        "ok": true,
+        "detail": {
+          "protocolVersion": 30,
+          "rpcVersion": "30.0.1-6b6ec60c8bde5a93984b6290065d3882d384b25d"
+        }
+      },
+      {
+        "name": "queryEvents absent on public RPC (use getEvents)",
+        "ok": true,
+        "detail": {
+          "code": -32601,
+          "message": "method not found",
+          "data": "queryEvents"
+        }
+      },
+      {
+        "name": "getEvents (XLM SAC transfer, topic filter + wildcards)",
+        "ok": true,
+        "detail": {
+          "startLedger": 6247279,
+          "returned": 20,
+          "sample": {
+            "id": "0026831858993991680-0000000000",
+            "ledger": 6247279,
+            "txHash": "8f77fa994350a06201b145927d12f34d8dfb2e2c1098b25ac98af9ad9a87d843",
+            "value": "100000000000"
+          }
+        }
+      },
+      {
+        "name": "getEvents (our guardian contract events, last ~1000 ledgers)",
+        "ok": true,
+        "detail": {
+          "guardian": "CC4UOGQY5FV4JAR2OY753RLICP4GKC5BJWXN54AHHA4GUAZ7RPFHJOLI",
+          "returned": 4,
+          "topics": [
+            "recovery_key_changed",
+            "primary_changed",
+            "recovery_started",
+            "recovery_cancelled"
+          ]
+        }
+      },
+      {
+        "name": "friendbot funds a new account",
+        "ok": true,
+        "detail": {
+          "account": "GB42CJCMRSQ6LRHMYMH4YV4WASK5UM666XQU22OUE5JAYTUFI3JAOVFR",
+          "tx": "https://stellar.expert/explorer/testnet/tx/94c9ec5e5dbc3343bae8c5588a5c9575ca6ce81d668dc41f190bad225d9d2b62"
+        }
+      },
+      {
+        "name": "Circle USDC issuer account exists",
+        "ok": true,
+        "detail": {
+          "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "http": 200
+        }
+      },
+      {
+        "name": "Circle USDC SAC deployed",
+        "ok": true,
+        "detail": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+      },
+      {
+        "name": "USDC trustline (changeTrust) for a G account",
+        "ok": true,
+        "detail": {
+          "account": "GB42CJCMRSQ6LRHMYMH4YV4WASK5UM666XQU22OUE5JAYTUFI3JAOVFR",
+          "tx": "https://stellar.expert/explorer/testnet/tx/091480b434cb3fc65d3f4a5663f59a618cfc941f28269de5720350be246006ca"
+        }
+      },
+      {
+        "name": "USDC SAC balance() readable for the new trustline",
+        "ok": true,
+        "detail": {
+          "balance": "0"
+        }
+      },
+      {
+        "name": "Circle faucet page reachable",
+        "ok": true,
+        "detail": {
+          "url": "https://faucet.circle.com",
+          "http": 200,
+          "note": "drip itself is an interactive web form (not automated here)"
+        }
+      }
+    ]
+  }
+}

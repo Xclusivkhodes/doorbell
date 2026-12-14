@@ -1,0 +1,105 @@
+// Local, gitignored state for this checkout: throwaway TESTNET keys and the
+// current deployment. Nothing here is committed (see .gitignore).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Keypair } from '@stellar/stellar-sdk';
+import { Chain, fromHex, newRecoverySeed, recoveryKeysFromSeed, toHex, type RecoveryKeys } from '@doorbell/sdk';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const STATE_DIR = process.env.DOORBELL_STATE_DIR ?? join(ROOT, '.doorbell');
+const KEYS = join(STATE_DIR, 'keys.json');
+const DEPLOYMENT = join(STATE_DIR, 'deployment.json');
+
+interface KeysFile {
+  network: 'testnet';
+  /** Pays fees and deploys contracts. */
+  deployer: string;
+  /** The guardian's primary signer (delegated, CAP-71). */
+  primary: string;
+  /** 32-byte ML-DSA-65 seed for the guardian recovery key. */
+  recoverySeedHex: string;
+  /** Bumped by `npm run redeploy` to get fresh contract addresses. */
+  generation: number;
+}
+
+export interface Keys {
+  deployer: Keypair;
+  primary: Keypair;
+  recovery: RecoveryKeys;
+  generation: number;
+}
+
+export interface Deployment {
+  network: 'testnet';
+  generation: number;
+  deployer: string;
+  primary: string;
+  guardian: { contractId: string; wasmHash: string; deployTx?: string; recoveryDelaySecs: number };
+  updatedAt: string;
+}
+
+function writeJson(path: string, value: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+}
+
+/** Loads the local keys, creating throwaway testnet keys on first run. */
+export function loadOrCreateKeys(): Keys {
+  if (!existsSync(KEYS)) {
+    const fresh: KeysFile = {
+      network: 'testnet',
+      deployer: Keypair.random().secret(),
+      primary: Keypair.random().secret(),
+      recoverySeedHex: toHex(newRecoverySeed()),
+      generation: 1,
+    };
+    writeJson(KEYS, fresh);
+  }
+  const k = JSON.parse(readFileSync(KEYS, 'utf8')) as KeysFile;
+  return {
+    deployer: Keypair.fromSecret(k.deployer),
+    primary: Keypair.fromSecret(k.primary),
+    recovery: recoveryKeysFromSeed(fromHex(k.recoverySeedHex)),
+    generation: k.generation,
+  };
+}
+
+export function bumpGeneration(): number {
+  loadOrCreateKeys();
+  const k = JSON.parse(readFileSync(KEYS, 'utf8')) as KeysFile;
+  k.generation += 1;
+  writeJson(KEYS, k);
+  return k.generation;
+}
+
+export function loadDeployment(): Deployment | undefined {
+  return existsSync(DEPLOYMENT) ? (JSON.parse(readFileSync(DEPLOYMENT, 'utf8')) as Deployment) : undefined;
+}
+
+export function saveDeployment(d: Deployment): void {
+  writeJson(DEPLOYMENT, d);
+}
+
+export function requireDeployment(): Deployment {
+  const d = loadDeployment();
+  if (!d) throw new Error('No deployment found. Run `npm run setup` first.');
+  return d;
+}
+
+export const chainFor = (keys: Keys): Chain => new Chain(keys.deployer, { rpcUrl: process.env.DOORBELL_RPC_URL });
+
+/** Appends a record to docs/evidence/<file>.json (real tx hashes only). */
+export function recordEvidence(file: string, key: string, value: unknown): void {
+  const path = join(ROOT, 'docs', 'evidence', file);
+  const existing = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  existing[key] = value;
+  writeJson(path, existing);
+}
+
+export function checkNode(): void {
+  const [maj = 0, min = 0] = process.versions.node.split('.').map(Number);
+  if (maj < 22 || (maj === 22 && min < 12)) {
+    throw new Error(`Node >= 22.12 is required (found ${process.versions.node}).`);
+  }
+}

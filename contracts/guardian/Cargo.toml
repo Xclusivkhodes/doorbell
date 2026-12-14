@@ -1,0 +1,18 @@
+[package]
+name = "doorbell-guardian"
+description = "Doorbell guardian: admin smart account with a delegated primary signer (CAP-71) and an ML-DSA-65 recovery key (CAP-87)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
