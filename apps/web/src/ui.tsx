@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { asset } from './lib/live.ts';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
   Activity as ActivityIcon, Check, ChevronDown, Copy, DoorOpen, ExternalLink, KeyRound, LayoutDashboard, Loader2, RefreshCw, Server, Shield, Building2,
 } from 'lucide-react';
 import type { Rule } from '@doorbell/sdk';
 import { useApp, useOrgData } from './state.tsx';
-import { expertTx, tokenById } from './lib/net.ts';
-import { fmtAmount, groups4, pct, trunc } from './lib/format.ts';
+import { expertTx, tokenById, tokenLabel } from './lib/net.ts';
+import { fmtAmount, fmtDisplayAmount, groups4, pct, trunc } from './lib/format.ts';
 import type { Sent } from './lib/tx.ts';
 import { TxError } from './lib/tx.ts';
 import { keeperHealth } from './lib/vault.ts';
@@ -31,9 +31,9 @@ export function Addr({ a, h = 6, t = 4, copy = true }: { a: string; h?: number; 
 export function AddrGroups({ a, small }: { a: string; small?: boolean }) {
   const g = groups4(a);
   return (
-    <div className="addr-block">
-      <span className={'groups' + (small ? ' sm' : '')}>
-        {g.map((x, i) => <span key={i} className={i < 2 || i >= g.length - 2 ? 'b' : ''}>{x}</span>)}
+    <div className="w-addr-box addr-block">
+      <span className={'w-addr-groups groups' + (small ? ' sm' : '')}>
+        {g.map((x, i) => <span key={i} className={i < 2 || i >= g.length - 2 ? 'hi b' : ''}>{x}</span>)}
       </span>
       <span className="icon-btn"><CopyBtn text={a} /></span>
     </div>
@@ -43,7 +43,7 @@ export function AddrGroups({ a, small }: { a: string; small?: boolean }) {
 export function Qr({ text, size = 168 }: { text: string; size?: number }) {
   const [svg, setSvg] = useState('');
   useEffect(() => {
-    void QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 1, width: size, color: { dark: '#0F1E3DFF', light: '#FFFFFFFF' } }).then(setSvg);
+    void QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 1, width: size, color: { dark: '#0C110EFF', light: '#FFFFFFFF' } }).then(setSvg);
   }, [text, size]);
   return <div className="qr" style={{ width: size + 14, height: size + 14 }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
@@ -54,7 +54,7 @@ export function TxLink({ hash, label = 'Stellar Expert' }: { hash: string; label
 
 export function Amt({ v, token, sign }: { v: bigint; token: string; sign?: boolean }) {
   const t = tokenById(token);
-  return <span className={'num' + (sign && v > 0n ? ' pos' : '')}>{sign && v > 0n ? '+' : ''}{fmtAmount(v, t.decimals)} <span className="faint">{t.symbol}</span></span>;
+  return <span className={'num' + (sign && v > 0n ? ' pos' : '')}>{sign && v > 0n ? '+' : ''}{fmtDisplayAmount(v, t.decimals)} <span className="faint">{t.symbol}</span></span>;
 }
 
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -115,7 +115,7 @@ export function ActionButton({ label, run, onDone, className = 'btn btn-primary'
   );
 }
 
-export const RULE_COLORS = { save: 'var(--rule-savings)', split: 'var(--rule-split-a)', shares: ['var(--rule-split-a)', 'var(--rule-split-b)', 'var(--rule-split-c)'], lock: 'var(--rule-lock)', sweep: 'var(--rule-sweep)', keep: 'var(--rule-remain)' };
+export const RULE_COLORS = { save: 'var(--db-route-tax)', split: 'var(--db-route-payout)', shares: ['var(--db-route-payout)', 'var(--db-route-payout)', 'var(--db-route-payout)'], lock: 'var(--db-route-lock)', sweep: 'var(--db-route-sweep)', keep: 'var(--db-route-operating)' };
 
 export function ruleColor(r: Rule): string {
   switch (r.kind) {
@@ -143,72 +143,89 @@ export function RuleChip({ r, subLabel }: { r: Rule; subLabel: (id: bigint) => s
   return <span className="rule-chip" title={d.detail}><span className="sw" style={{ background: ruleColor(r) }} />{d.title}</span>;
 }
 
-// ---------------------------------------------------------------- app shell
-const NAV: [string, ReactNode, string][] = [
-  ['/overview', <LayoutDashboard {...I} />, 'Overview'],
-  ['/subs', <DoorOpen {...I} />, 'Sub-accounts'],
-  ['/activity', <ActivityIcon {...I} />, 'Activity'],
-];
-const NAV2: [string, ReactNode, string][] = [
-  ['/recovery', <Shield {...I} />, 'Recovery'],
-  ['/orgs', <Building2 {...I} />, 'Organisations'],
-];
+// ---------------------------------------------------------------- app shell: 56px obsidian top command bar
+function Brand({ reverse = true, size = 24 }: { reverse?: boolean; size?: number }) {
+  return (
+    <Link to="/overview" className="brand-lockup">
+      <img src={asset(reverse ? 'brand/logo-mark-reverse.svg' : 'brand/logo-mark.svg')} width={size} height={size} alt="" />
+      <span className="word" style={reverse ? undefined : { color: 'var(--db-ink)' }}>doorbell</span>
+    </Link>
+  );
+}
+export { Brand };
 
-export function Shell({ active, crumbs, children }: { active: string; crumbs: ReactNode; children: ReactNode }) {
-  const { org, signer } = useApp();
+export function PublicTopbar({ label, right }: { label: string; right?: ReactNode }) {
+  return (
+    <header className="topbar">
+      <div className="topbar-left">
+        <Brand />
+        <span className="topbar-divider" />
+        <span className="topbar-label">{label}</span>
+      </div>
+      <div className="topbar-right">
+        {right}
+        <div className="status-chip"><span className="led" /><span>Stellar Testnet</span></div>
+      </div>
+    </header>
+  );
+}
+
+export function Shell({ active, crumbs, children }: { active: string; crumbs?: ReactNode; children: ReactNode }) {
+  const { org, orgs, signer, selectOrg } = useApp();
   const { snap, act, loading, reload } = useOrgData();
   const nav = useNavigate();
+  const loc = useLocation();
   const kh = snap && act ? keeperHealth(snap.config, act) : undefined;
-  const initials = (org?.name ?? '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  const item = ([to, ic, label]: [string, ReactNode, string]) => (
-    <Link key={to} to={to} className={active === to ? 'active' : ''}>{ic}{label}{to === '/subs' && snap && <span className="count">{snap.subs.length}</span>}</Link>
-  );
+  const rulesSub = snap?.subs.find((s) => s.rules.length > 0) ?? snap?.subs[0];
+  const onRules = /\/rules$/.test(loc.pathname);
+  const tabs: { to: string; label: string; on: boolean; count?: number }[] = [
+    { to: '/overview', label: 'Vault Overview', on: active === '/overview' },
+    { to: '/subs', label: 'Payment Links', on: active === '/subs' && !onRules, count: snap?.subs.length },
+    { to: rulesSub ? '/subs/' + rulesSub.id + '/rules' : '/subs', label: 'Routing Rules', on: onRules || active === '/rules' },
+    { to: '/recovery', label: 'Backup & Recovery', on: active === '/recovery' },
+  ];
+  const queued = kh?.pending.length ?? 0;
+  const status = !kh ? 'Auto-router: reading' : snap?.config.paused ? 'Vault paused' : queued ? 'Auto-router: ' + queued + ' queued' : 'Auto-router live';
+  const tokens = snap ? snap.config.tokens.map((t) => tokenLabel(t, snap!.config.tokens)).join(' · ') : '';
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand"><img src={asset('brand/logo-wordmark.svg')} alt="Doorbell" /></div>
-        <div className="org-switch">
-          <div className="org-avatar">{initials}</div>
-          <div className="stack" style={{ minWidth: 0 }}>
-            <span className="name">{org?.name}</span>
-            <span className="sub mono">{org ? trunc(org.vaultId, 5, 4) : ''}</span>
-          </div>
+      <header className="topbar">
+        <div className="topbar-left">
+          <Brand />
+          <span className="topbar-divider" />
+          <label className="vault-selector" title={org?.vaultId}>
+            <select value={org?.vaultId ?? ''} onChange={(e) => { if (e.target.value === '__orgs') nav('/orgs'); else { selectOrg(e.target.value); } }} aria-label="Switch vault">
+              {orgs.map((o) => <option key={o.vaultId} value={o.vaultId}>{o.name}</option>)}
+              <option value="__orgs">Manage vaults…</option>
+            </select>
+            {tokens && <span className="sub">{tokens}</span>}
+            <ChevronDown size={13} strokeWidth={1.75} />
+          </label>
+          <nav className="topbar-nav">
+            {tabs.map((t) => (
+              <Link key={t.label} to={t.to} className={'nav-tab' + (t.on ? ' active' : '')}>
+                <span>{t.label}</span>
+                {t.count !== undefined && <span className="count">{t.count}</span>}
+              </Link>
+            ))}
+          </nav>
         </div>
-        <nav className="nav">
-          {NAV.map(item)}
-          <div className="nav-label">Account security</div>
-          {NAV2.map(item)}
-        </nav>
-        <div className="sidebar-foot">
-          <div className="card" style={{ padding: 12, boxShadow: 'none', background: 'var(--bg-subtle)' }}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="label row" style={{ fontSize: 12 }}><Server {...I} size={14} />Keeper</span>
-              {kh ? (kh.pending.length ? <span className="badge badge-warning">{kh.pending.length} waiting</span> : <span className="badge badge-success">Up to date</span>) : <span className="badge badge-neutral">Reading…</span>}
-            </div>
-            <div className="hint" style={{ marginTop: 6 }}>{snap ? 'Ledger ' + snap.latestLedger.toLocaleString() : ''}</div>
-          </div>
-          <div className="built-on">Built on <img src={asset('brand/stellar-logo-black.svg')} alt="Stellar" style={{ height: 13 }} /></div>
-        </div>
-      </aside>
-      <div className="main">
-        <header className="topbar">
-          <div className="crumbs">{crumbs}</div>
-          <span className="spacer" />
-          <button className="btn btn-ghost btn-sm" onClick={() => void reload()} title="Read the chain again">
-            <RefreshCw {...I} size={14} className={'icon' + (loading ? ' spin' : '')} />{loading ? 'Reading chain' : 'Live from testnet'}
+        <div className="topbar-right">
+          <button className="status-chip status-btn" onClick={() => void reload()} title="Read the chain again">
+            <RefreshCw size={12} strokeWidth={1.75} className={loading ? 'icon spin' : 'icon'} />
+            <span className={'led' + (queued || snap?.config.paused ? ' warn' : '')} />
+            <span>{status}</span>
           </button>
-          <span className="net-pill"><span className="dot" />Stellar testnet</span>
+          <div className="status-chip muted hide-sm"><span>Stellar Testnet</span></div>
           {signer ? (
-            <span className="wallet-chip" onClick={() => nav('/connect')} title={signer.address}>
-              <span className="av"><KeyRound {...I} size={14} /></span>
-              <span className="mono" style={{ fontSize: 12 }}>{trunc(signer.address, 5, 4)}</span>
-              <span className="faint" style={{ fontSize: 12 }}>{signer.label}</span>
-              <ChevronDown {...I} size={14} />
-            </span>
-          ) : <Link className="btn btn-secondary btn-sm" to="/connect">Connect</Link>}
-        </header>
-        <section className="content">{children}</section>
-      </div>
+            <button className="key-badge" onClick={() => nav('/connect')} title={signer.address + ' · ' + signer.label}>
+              <KeyRound size={12} strokeWidth={1.75} />{trunc(signer.address, 4, 4)}
+            </button>
+          ) : <Link className="btn btn-emerald btn-sm" to="/connect">Connect</Link>}
+        </div>
+      </header>
+      {crumbs && <div className="sr-only">{crumbs}</div>}
+      <main className="page-shell content">{children}</main>
     </div>
   );
 }
@@ -216,9 +233,8 @@ export function Shell({ active, crumbs, children }: { active: string; crumbs: Re
 export function PageHead({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="page-head">
-      <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
-      <span className="spacer" />
-      {actions}
+      <div><h1 className="page-title">{title}</h1>{sub && <p className="page-sub">{sub}</p>}</div>
+      <div className="page-actions">{actions}</div>
     </div>
   );
 }

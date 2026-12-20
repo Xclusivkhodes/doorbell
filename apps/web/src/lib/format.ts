@@ -34,3 +34,22 @@ export function duration(secs: number): string {
 }
 export const pct = (bps: number) => (bps / 100).toFixed(bps % 100 ? 2 : 0) + '%';
 export const utc = (ms: number) => new Date(ms).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+
+/** Primary UI amount: always exactly 2 decimals, rounded half-up (1,358.19). */
+export function fmtDisplayAmount(v: bigint, decimals = 7): string {
+  const neg = v < 0n;
+  const a = neg ? -v : v;
+  const unit = 10n ** BigInt(Math.max(0, decimals - 2));
+  const cents = decimals >= 2 ? (a + unit / 2n) / unit : a * 10n ** BigInt(2 - decimals);
+  const whole = cents / 100n;
+  const frac = (cents % 100n).toString().padStart(2, '0');
+  return (neg && (whole !== 0n || frac !== '00') ? '-' : '') + whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + frac;
+}
+/** On-chain proof amount: full stroop precision, always 7 decimals (1,358.1944642). */
+export function fmtExactAmount(v: bigint, decimals = 7): string {
+  const neg = v < 0n;
+  const a = neg ? -v : v;
+  const base = 10n ** BigInt(decimals);
+  const whole = (a / base).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + whole + '.' + (a % base).toString().padStart(decimals, '0');
+}

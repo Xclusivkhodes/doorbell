@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { checkRules } from '../lib/validate.ts';
 import { Link, useParams } from 'react-router-dom';
-import { StrKey } from '@stellar/stellar-sdk';
 import { previewDeposit, type Rule } from '@doorbell/sdk';
-import { ArrowDown, ArrowUp, Clock, Lock, Plus, Split, Trash2, Users, Wind } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Clock, Plus, Split, Trash2, Users, Wind } from 'lucide-react';
 import { useApp, useOrgData } from '../state.tsx';
-import { ActionButton, Empty, I, Loading, PageHead, RULE_COLORS, Shell } from '../ui.tsx';
+import { ActionButton, Empty, I, Loading, Shell } from '../ui.tsx';
+import { MoneyFlowScroll } from '../components/MoneyFlow.tsx';
+import { OnChainProofDrawer } from '../components/OnChainProofDrawer.tsx';
 import { useSubLabel } from './Overview.tsx';
 import { setRules } from '../lib/vault.ts';
-import { TOKENS, tokenById } from '../lib/net.ts';
-import { duration, fmtAmount, parseAmount, trunc, utc } from '../lib/format.ts';
+import { tokenById } from '../lib/net.ts';
+import { duration, fmtDisplayAmount, parseAmount, trunc, utc } from '../lib/format.ts';
+import { CHANNEL_COLOR, fmtPct, referenceAmount, segmentsOf } from '../lib/routing.ts';
 
 const toPct = (bps: number) => String(bps / 100);
 const fromPct = (s: string) => Math.round(Number(s || '0') * 100);
-const isAddr = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
+const json = (v: unknown) => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x));
 
-function TokenSel({ v, on }: { v?: string; on(t?: string): void }) {
-  return <select className="input sm" style={{ width: 130 }} value={v ?? ''} onChange={(e) => on(e.target.value || undefined)}><option value="">Any token</option>{TOKENS.map((t) => <option key={t.id} value={t.id}>{t.symbol} only</option>)}</select>;
-}
 
 export default function RulesEditor() {
   const { id } = useParams();
@@ -27,151 +26,218 @@ export default function RulesEditor() {
   const subLabel = useSubLabel();
   const sub = snap?.subs.find((s) => s.id === sid);
   const [draft, setDraft] = useState<Rule[]>();
-  const [tok, setTok] = useState(TOKENS[0].id);
+  const [tokChoice, setTok] = useState<string>();
   const [amt, setAmt] = useState('');
   useEffect(() => { if (sub && !draft) setDraft(sub.rules.map((r) => structuredClone(r))); }, [sub, draft]);
-  // Start the preview from the sub-account's latest real payment, if there is one.
+  // Start the preview in the token of the sub-account's latest real payment; the amount defaults to the 1,000 reference.
   useEffect(() => {
     if (!act || amt) return;
     const last = [...act.vault].reverse().find((e) => e.ev.name === 'credited' && BigInt(e.ev.fields.subId as bigint) === sid);
-    if (last) { setTok(String(last.ev.fields.token)); setAmt(fmtAmount(BigInt(last.ev.fields.amount as bigint), 7, 0).replace(/,/g, '')); }
+    if (last) { setTok(String(last.ev.fields.token));  }
   }, [act, sid, amt]);
+  const tok = tokChoice ?? snap?.config.tokens.find((x) => tokenById(x).symbol === 'XLM') ?? snap?.config.tokens[0] ?? '';
   const now = snap?.ledgerTime ?? 0n;
-  const others = (snap?.subs ?? []).filter((s) => s.id !== sid);
   const err = draft && snap ? checkRules(draft, { selfId: sid, subIds: snap.subs.map((s) => s.id), now, vaultId: snap.vaultId, allowedTokens: snap.config.tokens }, (t) => tokenById(t).symbol) : undefined;
-  const amount = parseAmount(amt);
+  const t = tok ? tokenById(tok) : undefined;
+  const refAmt = referenceAmount(t?.decimals ?? 7);
+  const typed = parseAmount(amt);
+  const amount = typed && typed > 0n ? typed : refAmt;
   const bal = snap?.balances[String(sid)]?.[tok] ?? { free: 0n, locked: [] };
-  const preview = useMemo(() => (draft && amount && !err ? previewDeposit(draft, tok, amount, bal, now) : undefined), [draft, amount, tok, bal, now, err]);
-  if (!snap || !draft) return <Shell active="/subs" crumbs={<b>Rules</b>}><Loading /></Shell>;
-  if (!sub) return <Shell active="/subs" crumbs={<b>Rules</b>}><Empty title="No such sub-account" /></Shell>;
+  // A saved lock whose release time has since passed is skipped by the engine; still preview it.
+  const previewErr = err && sub && json(draft) === json(sub.rules) && /future/.test(err) ? undefined : err;
+  const preview = useMemo(() => (draft && !previewErr ? previewDeposit(draft, tok, amount, bal, now) : undefined), [draft, amount, tok, bal, now, previewErr]);
+  if (!snap || !draft) return <Shell active="/rules"><Loading /></Shell>;
+  if (!sub) return <Shell active="/rules"><Empty title="No such payment link" /></Shell>;
 
   const canSave = sub.controller === 'Owner' ? signer?.address === sub.owner : signer?.address === snap.guardian?.primary;
   const set = (i: number, r: Rule) => setDraft(draft.map((x, k) => (k === i ? r : x)));
   const move = (i: number, d: number) => { const n = [...draft]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); setDraft(n); };
   const add = (r: Rule) => setDraft([...draft, r]);
-  const dirty = JSON.stringify(draft, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)) !== JSON.stringify(sub.rules, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
-  const shareColor = (i: number) => RULE_COLORS.shares[i % 3];
+  const dirty = json(draft) !== json(sub.rules);
+  const others = snap.subs.filter((s) => s.id !== sid);
+  const sym = t?.symbol ?? '';
 
-  const legColor = (l: NonNullable<typeof preview>['legs'][number]) =>
-    l.kind === 'split' ? ('sub' in l.dest ? RULE_COLORS.save : RULE_COLORS.split) : l.kind === 'share' ? RULE_COLORS.shares[1] : l.kind === 'lock' ? RULE_COLORS.lock : l.kind === 'sweep' ? RULE_COLORS.sweep : l.kind === 'keep' ? RULE_COLORS.keep : 'var(--line-300)';
-  const legLabel = (l: NonNullable<typeof preview>['legs'][number]) => {
-    switch (l.kind) {
-      case 'split': return 'Split to ' + ('sub' in l.dest ? subLabel(l.dest.sub) : trunc(l.dest.external));
-      case 'share': return 'Beneficiary ' + trunc(l.to);
-      case 'release': return 'Matured locks released to free';
-      case 'lock': return 'Locked until ' + utc(Number(l.releaseAt) * 1000) + (l.merged ? ' (joins an existing tranche)' : '');
-      case 'lockSkipped': return 'Lock skipped: 16 tranches already';
-      case 'keep': return 'Kept as free balance';
-      case 'sweep': return 'Swept above threshold to ' + trunc(l.to);
-    }
-  };
-  const flowLegs = preview ? preview.legs.filter((l) => l.kind !== 'release' && l.kind !== 'lockSkipped') : [];
-  const swept = preview ? preview.legs.filter((l) => l.kind === 'sweep').reduce((a, l) => a + (l as { amount: bigint }).amount, 0n) : 0n;
-  const barTotal = amount && amount > 0n ? amount + (swept > (preview?.applied.kept ?? 0n) ? swept - (preview?.applied.kept ?? 0n) : 0n) : 1n;
+  const route = preview ? segmentsOf(preview, draft, amount, now, subLabel) : undefined;
+  const sweepRule = draft.find((r) => r.kind === 'sweepOver' && (r.token === undefined || r.token === tok));
+  const sweptTotal = route ? route.sweeps.reduce((a, s) => a + s.amount, 0n) : 0n;
+  const routed = route ? route.segments.reduce((a, s) => a + s.amount, 0n) : 0n;
+  const allocBps = draft.reduce((a, r) => a + (r.kind === 'split' ? r.bps : r.kind === 'beneficiaries' ? r.shares.reduce((x, s) => x + s.bps, 0) : 0), 0);
+
+  // Range for a rule's slider: up to what is left of 100% after the other splits (splits) or 100% (locks).
+  const splitBpsExcept = (i: number) => draft.reduce((a, r, k) => (k === i ? a : a + (r.kind === 'split' ? r.bps : r.kind === 'beneficiaries' ? r.shares.reduce((x, s) => x + s.bps, 0) : 0)), 0);
+
+  const tools = (i: number) => (
+    <span className="rule-tools">
+      <button className="icon-btn" title="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={13} /></button>
+      <button className="icon-btn" title="Move down" disabled={i === draft.length - 1} onClick={() => move(i, 1)}><ArrowDown size={13} /></button>
+      <button className="icon-btn" title="Remove rule" onClick={() => setDraft(draft.filter((_, k) => k !== i))}><Trash2 size={13} /></button>
+    </span>
+  );
+  const tokenSel = (r: Rule, i: number) => (
+    <select className="input" style={{ width: 104, height: 28, fontSize: 12 }} value={r.token ?? ''} onChange={(e) => set(i, { ...r, token: e.target.value || undefined })} aria-label="Token">
+      <option value="">Any token</option>{snap.config.tokens.map((x) => <option key={x} value={x}>{tokenById(x).symbol} only</option>)}
+    </select>
+  );
+  const slider = (value: number, max: number, color: string, on: (bps: number) => void) => (
+    <div style={{ marginTop: 8 }}>
+      <input type="range" min={0} max={Math.max(1, max)} step={0.5} value={Math.min(value, Math.max(1, max))} onChange={(e) => on(Math.round(Number(e.target.value) * 100))} style={{ accentColor: color }} aria-label="Percentage" />
+      <div className="range-foot"><span>Range: 0% – {fmtPct(max)}</span><span style={{ color: 'var(--db-ink)', fontWeight: 600 }}>{fmtPct(value)} selected</span></div>
+    </div>
+  );
 
   return (
-    <Shell active="/subs" crumbs={<><Link to="/subs">Sub-accounts</Link><span>/</span><Link to={'/subs/' + id}>{sub.label}</Link><span>/</span><b>Rules</b></>}>
-      <PageHead title="Rules editor" sub={<>{sub.label} · {sub.controller === 'Owner' ? 'the owner' : 'the guardian (admin)'} signs changes · {draft.length}/8 rules</>}
-        actions={<span className="row"><button className="btn btn-secondary" disabled={!dirty} onClick={() => setDraft(sub.rules.map((r) => structuredClone(r)))}>Discard</button>
-          <ActionButton label="Save rules on-chain" disabled={!dirty || !!err || !canSave} run={async (stage) => { const r = await setRules(signer!, snap.vaultId, snap.config, sid, draft, stage); await reload(); return r; }} /></span>} />
-      {!canSave && <div className="callout callout-warning" style={{ marginBottom: 16 }}>Saving needs {sub.controller === 'Owner' ? 'the owner key ' + trunc(sub.owner) : 'the guardian primary key'}. You can still edit and preview.</div>}
-      <div className="re-grid">
+    <Shell active="/rules">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <div>
+          <div className="crumb-line"><Link to="/subs">Payment Links</Link> / <Link to={'/subs/' + id}>{sub.label}</Link> / Routing Rules</div>
+          <h1 className="page-title">Automatic Routing Rules</h1>
+        </div>
+        <div className="page-actions">
+          <span className={'tag ' + (allocBps <= 10000 ? 'tag-emerald' : 'tag-warn')}>Splits allocated: {fmtPct(allocBps / 100)}{allocBps < 10000 ? ' · ' + fmtPct((10000 - allocBps) / 100) + ' stays operating' : ''}</span>
+          <button className="btn btn-outline" disabled={!dirty} onClick={() => setDraft(sub.rules.map((r) => structuredClone(r)))}>Reset changes</button>
+          <ActionButton className="btn btn-emerald" icon={<Check size={14} />} label="Save rules to vault" disabled={!dirty || !!err || !canSave} run={async (stage) => { const r = await setRules(signer!, snap.vaultId, snap.config, sid, draft, stage); await reload(); return r; }} />
+        </div>
+      </div>
+      {!canSave && <div className="callout callout-warning">Saving needs {sub.controller === 'Owner' ? 'the owner key ' + trunc(sub.owner) : "the vault's main key"}. You can still edit and preview.</div>}
+
+      <div className="two-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(420px, 520px) 1fr', gap: 16, alignItems: 'start' }}>
         <div className="gap3">
-          {draft.length === 0 && <div className="card"><Empty icon={<Split {...I} size={22} />} title="No rules">Without rules every payment stays as free balance. Add a split, beneficiaries, a time lock or a sweep.</Empty></div>}
-          {draft.map((r, i) => (
-            <div className="card" key={i}>
-              <div className="rule-head">
-                <span className="rule-ic">{r.kind === 'split' ? <Split {...I} /> : r.kind === 'beneficiaries' ? <Users {...I} /> : r.kind === 'timeLock' ? <Lock {...I} /> : <Wind {...I} />}</span>
-                <div className="stack"><b>{r.kind === 'split' ? 'Split' : r.kind === 'beneficiaries' ? 'Beneficiaries' : r.kind === 'timeLock' ? 'Time lock' : 'Sweep over threshold'}</b>
-                  <span>{r.kind === 'split' || r.kind === 'beneficiaries' ? 'Share of the full payment, taken first' : r.kind === 'timeLock' ? 'Share of what is left after splits and earlier locks' : 'Runs last: free balance above the threshold leaves'}</span></div>
-                <span className="spacer" />
-                <TokenSel v={r.token} on={(t) => set(i, { ...r, token: t })} />
-                <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp {...I} size={14} /></button>
-                <button className="icon-btn" disabled={i === draft.length - 1} onClick={() => move(i, 1)}><ArrowDown {...I} size={14} /></button>
-                <button className="icon-btn" onClick={() => setDraft(draft.filter((_, k) => k !== i))}><Trash2 {...I} size={14} /></button>
-              </div>
-              <div className="rule-body">
-                {r.kind === 'split' && (
-                  <div className="row wrap">
-                    <input className="input pct num" value={toPct(r.bps)} onChange={(e) => set(i, { ...r, bps: fromPct(e.target.value) })} /><span className="faint">% to</span>
-                    <select className="input sm" style={{ width: 200 }} value={'sub' in r.dest ? 'sub:' + r.dest.sub : 'ext'} onChange={(e) => set(i, { ...r, dest: e.target.value === 'ext' ? { external: '' } : { sub: BigInt(e.target.value.slice(4)) } })}>
-                      {others.map((s) => <option key={String(s.id)} value={'sub:' + s.id}>{s.label} (#{String(s.id)})</option>)}<option value="ext">External address</option>
-                    </select>
-                    {'external' in r.dest && <input className="input sm mono" style={{ fontSize: 12, flex: 1, minWidth: 220 }} placeholder="G… or C…" value={r.dest.external} onChange={(e) => set(i, { ...r, dest: { external: e.target.value.trim() } })} />}
+          {draft.length === 0 && <section className="sheet"><Empty icon={<Split {...I} size={22} />} title="No routing rules">Without rules every payment stays in the operating balance. Add a split, payout beneficiaries, a time lock or a treasury sweep.</Empty></section>}
+          {draft.map((r, i) => {
+            const color = r.kind === 'split' ? ('sub' in r.dest ? CHANNEL_COLOR.tax : CHANNEL_COLOR.payout) : r.kind === 'beneficiaries' ? CHANNEL_COLOR.payout : r.kind === 'timeLock' ? CHANNEL_COLOR.lock : CHANNEL_COLOR.sweep;
+            if (r.kind === 'sweepOver') {
+              return (
+                <div className="rule-card" key={i} style={{ borderLeftColor: color }}>
+                  <div className="rule-card-head" style={{ marginBottom: 8 }}>
+                    <div><div className="rule-name">Treasury Overflow Sweep</div><div className="rule-desc">Runs after splits · sweeps excess above the threshold</div></div>
+                    <span className="row" style={{ gap: 6 }}>{tokenSel(r, i)}{tools(i)}</span>
                   </div>
+                  <div className="grid2" style={{ gap: 10 }}>
+                    <label className="field"><span style={{ fontSize: 11.5, color: 'var(--db-ink-muted)' }}>Keep available up to ({sym})</span>
+                      <input className="input mono" style={{ fontWeight: 600, height: 32 }} defaultValue={fmtDisplayAmount(r.threshold, 7).replace(/,/g, '') === '0.00' && r.threshold === 0n ? '0' : String(Number(r.threshold) / 1e7)} onChange={(e) => { const v = parseAmount(e.target.value); if (v !== undefined) set(i, { ...r, threshold: v }); }} /></label>
+                    <label className="field"><span style={{ fontSize: 11.5, color: 'var(--db-ink-muted)' }}>Sweep excess to</span>
+                      <input className="input mono" style={{ fontSize: 12, height: 32 }} placeholder="G… or C…" value={r.dest} onChange={(e) => set(i, { ...r, dest: e.target.value.trim() })} /></label>
+                  </div>
+                </div>
+              );
+            }
+            const name = r.kind === 'split' ? ('sub' in r.dest ? 'Reserve Split' : 'Payout Split') : r.kind === 'beneficiaries' ? 'Payout Beneficiaries' : 'Time-Locked Savings';
+            return (
+              <div className="rule-card" key={i} style={{ borderLeftColor: color }}>
+                <div className="rule-card-head">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="rule-name">{name}</div>
+                    <div className="rule-desc">
+                      {r.kind === 'split' ? ('sub' in r.dest ? 'Routed to ' + subLabel(r.dest.sub) + ' on arrival' : 'Sent directly to ' + (r.dest.external ? trunc(r.dest.external, 4, 4) : 'an external address'))
+                        : r.kind === 'beneficiaries' ? r.shares.length + ' beneficiar' + (r.shares.length === 1 ? 'y' : 'ies') + ', paid on arrival'
+                        : r.releaseAt > now ? 'Locked for ' + duration(Number(r.releaseAt - now)) + ' (until ' + utc(Number(r.releaseAt) * 1000) + ')' : 'Release time is in the past'}
+                      {' · '}{r.kind === 'timeLock' ? 'share of what is left after splits' : 'share of the full payment'}
+                    </div>
+                  </div>
+                  <span className="row" style={{ gap: 6 }}>
+                    {r.kind !== 'beneficiaries' && <input className="pct-box" value={toPct(r.bps)} onChange={(e) => set(i, { ...r, bps: fromPct(e.target.value) })} aria-label="Percent" />}
+                    {tokenSel(r, i)}{tools(i)}
+                  </span>
+                </div>
+                {r.kind === 'split' && (
+                  <>
+                    {slider(r.bps / 100, Math.max(0, (10000 - splitBpsExcept(i)) / 100), color, (bps) => set(i, { ...r, bps }))}
+                    <div className="row wrap" style={{ marginTop: 8 }}>
+                      <span className="faint">Send to</span>
+                      <select className="input" style={{ width: 220, height: 30, fontSize: 12 }} value={'sub' in r.dest ? 'sub:' + r.dest.sub : 'ext'} onChange={(e) => set(i, { ...r, dest: e.target.value === 'ext' ? { external: '' } : { sub: BigInt(e.target.value.slice(4)) } })}>
+                        {others.map((s) => <option key={String(s.id)} value={'sub:' + s.id}>{s.label} (#{String(s.id)})</option>)}<option value="ext">External address</option>
+                      </select>
+                      {'external' in r.dest && <input className="input mono" style={{ fontSize: 12, flex: 1, minWidth: 200, height: 30 }} placeholder="G… or C…" value={r.dest.external} onChange={(e) => set(i, { ...r, dest: { external: e.target.value.trim() } })} />}
+                    </div>
+                  </>
                 )}
                 {r.kind === 'beneficiaries' && (
-                  <div className="gap3" style={{ gap: 6 }}>
+                  <div className="gap3" style={{ gap: 6, marginTop: 8 }}>
                     {r.shares.map((s, k) => (
-                      <div className="ben" key={k}><span className="sw" style={{ background: shareColor(k), width: 10, height: 10, borderRadius: 3 }} />
-                        <input className="input sm mono" style={{ fontSize: 12, flex: 1 }} placeholder="G… or C…" value={s.to} onChange={(e) => set(i, { ...r, shares: r.shares.map((x, j) => (j === k ? { ...x, to: e.target.value.trim() } : x)) })} />
-                        <input className="input pct num" value={toPct(s.bps)} onChange={(e) => set(i, { ...r, shares: r.shares.map((x, j) => (j === k ? { ...x, bps: fromPct(e.target.value) } : x)) })} /><span className="faint">%</span>
-                        <button className="icon-btn" onClick={() => set(i, { ...r, shares: r.shares.filter((_, j) => j !== k) })}><Trash2 {...I} size={14} /></button>
+                      <div className="ben" key={k}><span className="swatch" style={{ background: color }} />
+                        <input className="input mono" style={{ fontSize: 12, flex: 1, height: 30 }} placeholder="G… or C…" value={s.to} onChange={(e) => set(i, { ...r, shares: r.shares.map((x, j) => (j === k ? { ...x, to: e.target.value.trim() } : x)) })} />
+                        <input className="pct-box" style={{ width: 76, height: 30 }} value={toPct(s.bps)} onChange={(e) => set(i, { ...r, shares: r.shares.map((x, j) => (j === k ? { ...x, bps: fromPct(e.target.value) } : x)) })} /><span className="faint">%</span>
+                        <button className="icon-btn" onClick={() => set(i, { ...r, shares: r.shares.filter((_, j) => j !== k) })}><Trash2 size={13} /></button>
                       </div>
                     ))}
-                    <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} disabled={r.shares.length >= 8} onClick={() => set(i, { ...r, shares: [...r.shares, { to: '', bps: 0 }] })}><Plus {...I} size={14} />Add beneficiary</button>
+                    <button className="btn btn-outline btn-sm" style={{ alignSelf: 'flex-start' }} disabled={r.shares.length >= 8} onClick={() => set(i, { ...r, shares: [...r.shares, { to: '', bps: 500 }] })}><Plus size={13} />Add beneficiary</button>
                   </div>
                 )}
                 {r.kind === 'timeLock' && (
-                  <div className="row wrap">
-                    <input className="input pct num" value={toPct(r.bps)} onChange={(e) => set(i, { ...r, bps: fromPct(e.target.value) })} /><span className="faint">% until</span>
-                    <input className="input sm" type="datetime-local" style={{ width: 230 }} value={new Date(Number(r.releaseAt) * 1000).toISOString().slice(0, 16)} onChange={(e) => { const ms = Date.parse(e.target.value + ':00Z'); if (!Number.isNaN(ms)) set(i, { ...r, releaseAt: BigInt(Math.floor(ms / 1000)) }); }} />
-                    <span className="faint">UTC · {r.releaseAt > now ? 'in ' + duration(Number(r.releaseAt - now)) : 'in the past'}</span>
-                  </div>
-                )}
-                {r.kind === 'sweepOver' && (
-                  <div className="row wrap">
-                    <span className="faint">Keep at most</span><input className="input sm num" style={{ width: 140 }} defaultValue={fmtAmount(r.threshold, 7, 0).replace(/,/g, '')} onChange={(e) => { const v = parseAmount(e.target.value); if (v !== undefined) set(i, { ...r, threshold: v }); }} />
-                    <span className="faint">free, send the rest to</span>
-                    <input className="input sm mono" style={{ fontSize: 12, flex: 1, minWidth: 220 }} placeholder="G… or C…" value={r.dest} onChange={(e) => set(i, { ...r, dest: e.target.value.trim() })} />
-                  </div>
+                  <>
+                    {slider(r.bps / 100, 100, color, (bps) => set(i, { ...r, bps }))}
+                    <div className="row wrap" style={{ marginTop: 8 }}>
+                      <span className="faint">Locked until</span>
+                      <input className="input" type="datetime-local" style={{ width: 220, height: 30, fontSize: 12 }} value={new Date(Number(r.releaseAt) * 1000).toISOString().slice(0, 16)} onChange={(e) => { const ms = Date.parse(e.target.value + ':00Z'); if (!Number.isNaN(ms)) set(i, { ...r, releaseAt: BigInt(Math.floor(ms / 1000)) }); }} />
+                      <span className="faint">UTC</span>
+                    </div>
+                  </>
                 )}
               </div>
+            );
+          })}
+
+          {draft.some((r) => r.kind !== 'sweepOver') && (
+            <div className="rule-card" style={{ borderLeftColor: 'var(--db-route-operating)', background: 'var(--db-surface-subtle)', padding: '11px 16px' }}>
+              <div className="rule-card-head">
+                <div><div className="rule-name" style={{ fontSize: 14 }}>Operating Balance (Automatic remainder)</div><div className="rule-desc" style={{ color: 'var(--db-ink-secondary)' }}>Stays immediately available in {sub.label}</div></div>
+                <div className="mono" style={{ fontWeight: 700, fontSize: 14, color: 'var(--db-emerald)' }}>{fmtPct(Math.max(0, 10000 - allocBps) / 100)}</div>
+              </div>
             </div>
-          ))}
+          )}
+
           <div className="row wrap">
-            <button className="btn btn-secondary btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'split', bps: 1000, dest: others[0] ? { sub: others[0].id } : { external: '' } })}><Split {...I} size={14} />Split</button>
-            <button className="btn btn-secondary btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'beneficiaries', shares: [{ to: '', bps: 500 }] })}><Users {...I} size={14} />Beneficiaries</button>
-            <button className="btn btn-secondary btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'timeLock', bps: 2000, releaseAt: now + 86400n })}><Clock {...I} size={14} />Time lock</button>
-            <button className="btn btn-secondary btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'sweepOver', threshold: 0n, dest: '' })}><Wind {...I} size={14} />Sweep</button>
+            <button className="btn btn-outline btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'split', bps: 1000, dest: others[0] ? { sub: others[0].id } : { external: '' } })}><Split size={13} />Split</button>
+            <button className="btn btn-outline btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'beneficiaries', shares: [{ to: '', bps: 500 }] })}><Users size={13} />Beneficiaries</button>
+            <button className="btn btn-outline btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'timeLock', bps: 2000, releaseAt: now + 86400n })}><Clock size={13} />Time lock</button>
+            <button className="btn btn-outline btn-sm" disabled={draft.length >= 8} onClick={() => add({ kind: 'sweepOver', threshold: 0n, dest: '' })}><Wind size={13} />Sweep</button>
+            <span className="faint">{draft.length}/8 rules</span>
           </div>
           {err && <div className="callout callout-warning">{err}</div>}
+          <div className="hint">Order: splits and beneficiaries (of the full amount) → matured locks release → time locks (of what is left, in order) → operating balance → sweeps.</div>
         </div>
 
-        <div className="card preview">
-          <div className="card-head"><h3>Live preview</h3><span className="sub">same math as the contract</span></div>
-          <div className="card-pad">
-            <div className="row" style={{ gap: 8 }}>
-              <input className="input big" style={{ flex: 1 }} placeholder="Payment amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
-              <select className="input" style={{ width: 100, height: 48 }} value={tok} onChange={(e) => setTok(e.target.value)}>{TOKENS.map((t) => <option key={t.id} value={t.id}>{t.symbol}</option>)}</select>
+        <div className="flow-board" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <div className="flow-board-head" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div className="flow-board-title"><span className="led" />Live Routing Preview — Exact Vault Math</div>
+              <div className="flow-board-meta">
+                <span>{dirty ? 'Draft rules · ' : ''}Test amount:</span>
+                <input className="mono" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={fmtDisplayAmount(refAmt)} aria-label="Test amount"
+                  style={{ width: 120, padding: '4px 10px', background: '#1A261F', border: '1px solid #00D17A', color: '#fff', borderRadius: 2, fontWeight: 700 }} />
+                <select value={tok} onChange={(e) => setTok(e.target.value)} style={{ background: '#1A261F', color: '#fff', border: '1px solid #25332B', borderRadius: 2, padding: '4px 6px' }}>
+                  {snap.config.tokens.map((x) => <option key={x} value={x}>{tokenById(x).symbol}</option>)}
+                </select>
+              </div>
             </div>
-            <div className="order" style={{ marginTop: 10 }}><b>Order:</b> splits and beneficiaries (of the full amount) → matured locks release → time locks (of what is left, in order) → free balance → sweeps</div>
-            {!preview ? <div className="hint" style={{ marginTop: 16 }}>{err ? 'Fix the rule above to see the preview.' : 'Enter an amount to see where it would go.'}</div> : (
-              <>
-                <div className="segbar big" style={{ marginTop: 16 }}>
-                  {flowLegs.map((l, k) => <span key={k} title={legLabel(l)} style={{ width: Number(((l as { amount: bigint }).amount * 10000n) / barTotal) / 100 + '%', background: legColor(l) }} />)}
-                </div>
-                <div className="flows">
-                  {preview.legs.map((l, k) => {
-                    const a = 'amount' in l ? l.amount : 0n;
-                    return (
-                      <div key={k}>
-                        <div className="fr-top"><span className="row" style={{ gap: 8 }}><span className="sw" style={{ background: legColor(l), width: 10, height: 10 }} /><b>{legLabel(l)}</b></span><span className="num">{fmtAmount(a, tokenById(tok).decimals)} {tokenById(tok).symbol}</span></div>
-                        <div className="fr-bar"><span style={{ width: Math.min(100, Number((a * 10000n) / barTotal) / 100) + '%', background: legColor(l) }} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="tx-sum gap3" style={{ gap: 6 }}>
-                  <div className="kv" style={{ padding: '4px 0' }}><span className="k">Free balance after</span><span className="num">{fmtAmount(bal.free)} → {fmtAmount(preview.balance.free)}</span></div>
-                  <div className="kv" style={{ padding: '4px 0' }}><span className="k">Locked after</span><span className="num">{fmtAmount(bal.locked.reduce((x, t) => x + t.amount, 0n))} → {fmtAmount(preview.balance.locked.reduce((x, t) => x + t.amount, 0n))}</span></div>
-                  <span className="hint">Starts from this sub-account's on-chain balance and ledger time ({utc(Number(now) * 1000)}). External payouts to an account that cannot hold {tokenById(tok).symbol} become claims on-chain. The SDK's previewDeposit is tested against golden vectors produced by the contract's own engine.</span>
-                </div>
-              </>
-            )}
+            <div style={{ padding: '18px 20px 10px' }}>
+              {route ? (
+                <MoneyFlowScroll amount={amount} symbol={sym} decimals={t?.decimals ?? 7} sourceLabel={typed && typed > 0n ? 'Test payment' : 'Reference payment'} sourceSub={'/pay/' + trunc(sub.w, 4, 4)} segments={route.segments}
+                  sweep={sweepRule && sweepRule.kind === 'sweepOver' ? 'Sweep above ' + fmtDisplayAmount(sweepRule.threshold) + ' ' + sym + ' → ' + (sweepRule.dest ? trunc(sweepRule.dest, 4, 4) : '…') + (sweptTotal > 0n ? ' (' + fmtDisplayAmount(sweptTotal) + ' now)' : '') : undefined} />
+              ) : <div className="flow-empty">{err ? 'Fix the highlighted rule to see the preview.' : 'Enter an amount to see where it would go.'}</div>}
+            </div>
           </div>
+
+          {route && preview && (
+            <div className="flow-board-foot">
+              <div className="flow-legend" style={{ gridTemplateColumns: 'repeat(' + Math.max(1, Math.min(4, route.segments.length + route.sweeps.length)) + ',1fr)' }}>
+                {[...route.segments, ...route.sweeps].map((s, i) => (
+                  <div key={i}><div className="lk" style={{ color: s.channel === 'tax' ? '#E88A54' : s.channel === 'payout' ? '#6E9BFF' : s.channel === 'lock' ? '#48C0C0' : s.channel === 'sweep' ? '#B79BF0' : '#00D17A' }}>{s.label} ({fmtPct(Math.round(s.pct * 10) / 10)})</div><div className="lv">{fmtDisplayAmount(s.amount)}</div></div>
+                ))}
+              </div>
+              <div className="flow-total">
+                <span>All rules execute atomically in one ~5 second Stellar transaction.{route.released > 0n ? ' Matured locks released: ' + fmtDisplayAmount(route.released) + ' ' + sym + '.' : ''}</span>
+                <span className="mono" style={{ color: '#00D17A', fontWeight: 700 }}>Total routed: {fmtDisplayAmount(routed)} {sym}{sweptTotal > 0n ? ' · swept ' + fmtDisplayAmount(sweptTotal) : ''}</span>
+              </div>
+              <div className="flow-total" style={{ fontSize: 11.5 }}>
+                <span>Operating balance after: {fmtDisplayAmount(bal.free)} → {fmtDisplayAmount(preview.balance.free)} · Time-locked after: {fmtDisplayAmount(bal.locked.reduce((x, l) => x + l.amount, 0n))} → {fmtDisplayAmount(preview.balance.locked.reduce((x, l) => x + l.amount, 0n))}</span>
+                <span>Starts from this link's live balance</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+      <OnChainProofDrawer token={tok} subId={sid} extra={[{ k: 'Rules on-chain now', v: sub.rules.length + ' · draft ' + (dirty ? 'has unsaved changes' : 'matches') }]} />
     </Shell>
   );
 }
