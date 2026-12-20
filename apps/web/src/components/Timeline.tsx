@@ -12,7 +12,7 @@ const LEG_COLORS: Record<string, string> = {
 };
 const LEG_LABELS: Record<string, string> = {
   'To other sub-accounts': 'Split to other payment links',
-  'Paid out to beneficiaries / sweeps': 'Paid out to beneficiaries / sweeps',
+  'Paid out to beneficiaries / sweeps': 'Paid out or swept to treasury',
   'Held as claims (recipient could not receive)': 'Held for recipient to claim',
   'Time-locked': 'Time-Locked Savings',
   'Kept as free balance': 'Operating Balance',
@@ -31,6 +31,9 @@ export function plainTitle(it: Item): string {
   if (t === 'Withdrawal') return 'Withdrawal';
   if (t.startsWith('Rules set')) return 'Routing rules updated';
   if (t === 'Slack claimed by the admin') return 'Unallocated vault funds claimed by the admin';
+  if (t === 'Quarantined payment dropped by the admin') return 'Held-aside payment dropped by the admin';
+  if (t === 'Quarantined payment released by the admin') return 'Held-aside payment released by the admin';
+  if (t === 'Payment quarantined by the keeper') return 'Payment held aside by the auto-router';
   return t.replace(/Sub-account/g, 'Payment link').replace(/sub-account/g, 'payment link');
 }
 
@@ -52,7 +55,7 @@ export function Timeline({ items, limit, legs = true }: { items: Item[]; limit?:
                 <span className={'amt' + (it.sign === 1 ? ' pos' : '')}>{it.sign === -1 ? '−' : it.sign === 1 ? '+' : ''}{fmtDisplayAmount(it.amount, dec)} {sym}</span>
               )}
             </div>
-            {it.detail && <div className="route-meta" style={{ marginTop: 3 }}><span>{it.detail.replace(/sub-account/g, 'payment link')}</span></div>}
+            {it.detail && <div className="route-meta" style={{ marginTop: 3 }}><span>{it.detail.replace(/ · event .*$/, '').replace(/sub-account/g, 'payment link').replace('credit() rejected it', 'the vault could not credit it')}</span></div>}
             {legs && it.legs && it.legs.length > 0 && it.token && (
               <div className="route-legs">
                 {it.legs.map((l) => (

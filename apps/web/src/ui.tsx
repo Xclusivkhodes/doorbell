@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import type { Rule } from '@doorbell/sdk';
 import { useApp, useOrgData } from './state.tsx';
-import { expertTx, tokenById } from './lib/net.ts';
+import { expertTx, tokenById, tokenLabel } from './lib/net.ts';
 import { fmtAmount, fmtDisplayAmount, groups4, pct, trunc } from './lib/format.ts';
 import type { Sent } from './lib/tx.ts';
 import { TxError } from './lib/tx.ts';
@@ -186,7 +186,7 @@ export function Shell({ active, crumbs, children }: { active: string; crumbs?: R
   ];
   const queued = kh?.pending.length ?? 0;
   const status = !kh ? 'Auto-router: reading' : snap?.config.paused ? 'Vault paused' : queued ? 'Auto-router: ' + queued + ' queued' : 'Auto-router live';
-  const tokens = snap ? snap.config.tokens.map((t) => tokenById(t).symbol).join(' · ') : '';
+  const tokens = snap ? snap.config.tokens.map((t) => tokenLabel(t, snap!.config.tokens)).join(' · ') : '';
   return (
     <div className="app">
       <header className="topbar">

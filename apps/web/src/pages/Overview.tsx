@@ -9,8 +9,8 @@ import { OnChainProofDrawer } from '../components/OnChainProofDrawer.tsx';
 import { buildItems } from '../lib/activity.ts';
 import { plainTitle } from '../components/Timeline.tsx';
 import { QUARANTINE_REASONS, dropQuarantined, keeperHealth, readQuarantine, releaseQuarantined } from '../lib/vault.ts';
-import { NET, tokenById } from '../lib/net.ts';
-import { ago, duration, fmtDisplayAmount, parseAmount, trunc } from '../lib/format.ts';
+import { NET, tokenById, tokenLabel } from '../lib/net.ts';
+import { ago, duration, fmtAmount, fmtDisplayAmount, parseAmount, trunc } from '../lib/format.ts';
 import { previewFor, referenceAmount, segmentsOf } from '../lib/routing.ts';
 
 export function useSubLabel() {
@@ -63,10 +63,10 @@ export default function Overview() {
 
   const legsSummary = (it: (typeof items)[number]) => {
     if (it.legs && it.legs.length && it.token) {
-      const names: Record<string, string> = { 'To other sub-accounts': 'Split', 'Paid out to beneficiaries / sweeps': 'Payout', 'Held as claims (recipient could not receive)': 'Claim', 'Time-locked': 'Lock', 'Kept as free balance': 'Operating' };
+      const names: Record<string, string> = { 'To other sub-accounts': 'to other links', 'Paid out to beneficiaries / sweeps': 'paid out or swept', 'Held as claims (recipient could not receive)': 'held to claim', 'Time-locked': 'time-locked', 'Kept as free balance': 'operating' };
       return it.legs.map((l) => fmtDisplayAmount(l.amount) + ' ' + (names[l.label] ?? l.label)).join(' · ');
     }
-    return it.detail?.replace(/sub-account/g, 'payment link') ?? '—';
+    return it.detail?.replace(/ · event .*$/, '').replace(/sub-account/g, 'payment link') ?? '—';
   };
 
   return (
@@ -77,7 +77,7 @@ export default function Overview() {
           <p className="page-sub">{org?.name} · {snap.subs.length} payment link{snap.subs.length === 1 ? '' : 's'} automatically routing incoming funds</p>
         </div>
         <div className="page-actions">
-          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenById(x).symbol}</span>)}</div>
+          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenLabel(x, tokens)}</span>)}</div>
           {flowSub && <Link className="btn btn-outline" to={'/subs/' + flowSub.id + '/rules'}>Edit Routing Rules</Link>}
           <Link className="btn btn-emerald" to="/subs?new=1"><Plus {...I} />New Payment Link</Link>
         </div>
@@ -93,7 +93,7 @@ export default function Overview() {
 
       <section className="metric-strip" style={{ gridTemplateColumns: '1.25fr 1fr 1fr 1.05fr' }}>
         <div className="metric-cell">
-          <div className="metric-label"><span>Total Vault Balance</span>{slack < 0n ? <span className="tag tag-warn" style={{ fontSize: 11, padding: '1px 6px' }}>Top-up needed</span> : <span className="tag tag-emerald" style={{ fontSize: 11, padding: '1px 6px' }}>Fully backed</span>}</div>
+          <div className="metric-label"><span>Total Vault Balance</span>{slack < 0n ? <span className="tag tag-warn" style={{ fontSize: 11, padding: '1px 6px' }}>Top-up needed</span> : <span className="tag tag-emerald" style={{ fontSize: 11, padding: '1px 6px' }}>{t.symbol} fully backed</span>}</div>
           <div className="metric-value">{fmtDisplayAmount(total, t.decimals)}<span className="unit">{t.symbol}</span></div>
           <div className="metric-foot">Across {snap.subs.length} payment link{snap.subs.length === 1 ? '' : 's'}{receivedToday !== undefined ? ' · +' + fmtDisplayAmount(receivedToday) + ' in the last 24h' : ''}</div>
         </div>
@@ -210,7 +210,7 @@ function QuarantineCard({ items, canAct, subLabel, shortfalls, vaultId, onReleas
       </div>
       <div className="sheet-body">
         {shortfalls.map(([tk, v]) => (
-          <div key={tk} className="callout callout-danger" style={{ marginBottom: 10 }}>The vault holds {fmtDisplayAmount(-v)} {tokenById(tk).symbol} less than it owes its payment links. This happens when an asset issuer claws back funds that were already credited. Top the vault up with a plain transfer to its contract address (<span className="mono">{trunc(vaultId, 6, 4)}</span>) to restore it.</div>
+          <div key={tk} className="callout callout-danger" style={{ marginBottom: 10 }}>The vault holds {fmtDisplayAmount(-v)} {tokenById(tk).symbol} less than it owes its payment links. This happens when an asset issuer claws back funds that were already credited. Top the vault up with a plain transfer to its contract address (see On-chain proof below) to restore it.</div>
         ))}
         {items.length > 0 && <div className="hint" style={{ marginBottom: 6 }}>When a payment can't be credited (for example the issuer clawed it back before the auto-router got to it), it is held aside on-chain so later payments keep flowing. The vault admin can release it (fully or partly) or drop it.</div>}
         {items.map((q) => {
@@ -218,7 +218,7 @@ function QuarantineCard({ items, canAct, subLabel, shortfalls, vaultId, onReleas
           const key = String(q.eventId);
           const fits = room(q.token);
           const suggested = fits !== undefined ? (fits < 0n ? 0n : fits < q.amount ? fits : q.amount) : q.amount;
-          const typed = amt[key] ?? fmtDisplayAmount(suggested, t.decimals).replace(/,/g, '');
+          const typed = amt[key] ?? fmtAmount(suggested, t.decimals, t.decimals).replace(/,/g, '');
           const parsed = (() => { try { return parseAmount(typed, t.decimals); } catch { return undefined; } })();
           return (
             <div key={key} style={{ borderTop: '1px solid var(--db-border)', padding: '10px 0' }}>
@@ -228,7 +228,7 @@ function QuarantineCard({ items, canAct, subLabel, shortfalls, vaultId, onReleas
               </div>
               <div className="hint">{QUARANTINE_REASONS[q.reason] ?? 'The vault rejected crediting it (reason #' + q.reason + ')'}</div>
               <div className="row wrap" style={{ gap: 10, fontSize: 12 }}>
-                {q.paymentTx && <TxLink hash={q.paymentTx} label="payment" />}<TxLink hash={q.quarantineTx} label="held-aside record" />
+                {q.paymentTx && <TxLink hash={q.paymentTx} label="payment" />}<TxLink hash={q.quarantineTx} label="hold record" />
                 <span className="faint">Room to credit now: {fits === undefined ? '…' : fmtDisplayAmount(fits < 0n ? 0n : fits, t.decimals)} {t.symbol}</span>
               </div>
               {canAct ? (

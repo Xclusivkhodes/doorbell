@@ -14,6 +14,12 @@ const EXTRA = new Map<string, TokenInfo>();
 export const registerToken = (id: string, symbol: string, decimals = 7) => EXTRA.set(id, { id, symbol, decimals });
 export const tokenById = (id: string): TokenInfo =>
   TOKENS.find((t) => t.id === id) ?? EXTRA.get(id) ?? { symbol: id.slice(0, 4) + '…' + id.slice(-4), id, decimals: 7 };
+/** Display label; when two allow-listed tokens share a symbol (e.g. two drill assets), add the contract's last 4 characters. */
+export function tokenLabel(id: string, all: readonly string[]): string {
+  const sym = tokenById(id).symbol;
+  const dup = all.filter((x) => tokenById(x).symbol === sym).length > 1;
+  return dup ? sym + '·' + id.slice(-4) : sym;
+}
 export const tokenBySymbol = (s: string): TokenInfo => TOKENS.find((t) => t.symbol === s)!;
 
 export const expertTx = (hash: string) => NET.explorer + '/tx/' + hash;

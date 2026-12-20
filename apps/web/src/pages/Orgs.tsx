@@ -62,7 +62,7 @@ export default function Orgs() {
               <label className="field"><span className="label">Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown in this browser only" /></label>
               <div className="grid2" style={{ gap: 12 }}>
                 <label className="field"><span className="label">Recovery delay (seconds)</span><input className="input" value={delay} onChange={(e) => setDelay(e.target.value.replace(/\D/g, ''))} /><span className="hint">{duration(Number(delay || 0))} between starting and finishing a recovery</span></label>
-                <label className="field"><span className="label">Keeper address</span><input className="input mono" style={{ fontSize: 12 }} value={keeper} onChange={(e) => setKeeper(e.target.value.trim())} placeholder={s ? s.address.slice(0, 12) + '… (you)' : 'G…'} /><span className="hint">Credits plain transfers to W-addresses. /pay deposits need no keeper.</span></label>
+                <label className="field"><span className="label">Auto-router address</span><input className="input mono" style={{ fontSize: 12 }} value={keeper} onChange={(e) => setKeeper(e.target.value.trim())} placeholder={s ? s.address.slice(0, 12) + '… (you)' : 'G…'} /><span className="hint">Credits plain transfers to W-addresses. /pay deposits need no auto-router.</span></label>
               </div>
               <div className="callout callout-neutral"><ShieldCheck {...I} /><div className="stack" style={{ gap: 8 }}>
                 <span><b>Step 1. Back up the recovery seed.</b> A post-quantum ML-DSA-65 key, generated in this browser. The guardian stores only its public key. Lose the file and you lose the recovery path.</span>
@@ -106,7 +106,7 @@ export default function Orgs() {
                     try { const live = LIVE_VAULT!; await readConfig(live.vaultId); app.addOrg(live); nav('/overview'); } catch (e) { setOpenErr('Could not read the live vault (' + String((e as Error).message).slice(0, 120) + ')'); }
                   }}>Open the live vault</button>
                   <span className="hint mono" style={{ fontSize: 11 }}>{LIVE_VAULT.vaultId}</span>
-                  <span className="hint">The project's own setup vault on testnet: real payments, real keeper credits. Reading it needs no permission; changes need its guardian.</span>
+                  <span className="hint">The project's own setup vault on testnet: real payments, real auto-router credits. Reading it needs no permission; changes need its guardian.</span>
                 </div>
               )}
               <label className="field"><span className="label">Vault contract id</span><input className="input mono" style={{ fontSize: 12 }} value={openId} onChange={(e) => setOpenId(e.target.value.trim())} placeholder="C…" /></label>

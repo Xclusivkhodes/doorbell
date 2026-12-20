@@ -18,7 +18,7 @@ function useLiveFlow() {
   return useAsync(async () => {
     if (!LIVE_VAULT) return undefined;
     const snap = await readOrg(LIVE_VAULT.vaultId);
-    const sub = snap.subs.find((s) => s.rules.length > 0) ?? snap.subs[0];
+    const sub = [...snap.subs].sort((a, b) => b.rules.length - a.rules.length)[0];
     if (!sub) return { snap, sub: undefined };
     const token = snap.config.tokens.find((t) => tokenById(t).symbol === 'XLM') ?? snap.config.tokens[0];
     const amount = referenceAmount(tokenById(token).decimals);

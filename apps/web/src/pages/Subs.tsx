@@ -9,7 +9,7 @@ import { OnChainProofDrawer } from '../components/OnChainProofDrawer.tsx';
 import { useSubLabel } from './Overview.tsx';
 import { buildItems } from '../lib/activity.ts';
 import { registerSub } from '../lib/vault.ts';
-import { tokenById } from '../lib/net.ts';
+import { tokenById, tokenLabel } from '../lib/net.ts';
 import { ago, fmtDisplayAmount, trunc } from '../lib/format.ts';
 import { CHANNEL_COLOR, ruleShares } from '../lib/routing.ts';
 import { payUrl } from '../lib/live.ts';
@@ -86,7 +86,7 @@ export default function Subs() {
           <p className="page-sub">Give each client, project, or contractor their own payment link with custom automatic routing rules.</p>
         </div>
         <div className="page-actions">
-          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenById(x).symbol}</span>)}</div>
+          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenLabel(x, tokens)}</span>)}</div>
           <button className="btn btn-emerald" onClick={() => setParams({ new: '1' })}><Plus {...I} />Create Payment Link</button>
         </div>
       </div>

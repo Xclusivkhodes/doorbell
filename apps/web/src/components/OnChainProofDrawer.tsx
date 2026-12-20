@@ -57,7 +57,7 @@ export function OnChainProofDrawer({ defaultOpen = false, token, subId, extra = 
             <div className="proof-item"><div className="k">Vault contract ID</div><div className="v"><a href={vaultUrl} target="_blank" rel="noreferrer">{snap.vaultId}</a></div></div>
             <div className="proof-item"><div className="k">Backup guardian contract</div><div className="v"><a href={expertContract(snap.config.admin)} target="_blank" rel="noreferrer">{snap.config.admin}</a></div></div>
             <div className="proof-item"><div className="k">Latest ledger · read at</div><div className="v">{snap.latestLedger.toLocaleString()} · {new Date(snap.readAt).toISOString().slice(11, 19)} UTC</div></div>
-            <div className="proof-item"><div className="k">Auto-router cursor · queued</div><div className="v">{String(snap.config.cursor)}{kh?.cursorLedger ? ' (ledger ' + kh.cursorLedger.toLocaleString() + ')' : ''} · {kh ? kh.pending.length : '…'} queued</div></div>
+            <div className="proof-item"><div className="k">Auto-router cursor · queued</div><div className="v">{kh?.cursorLedger ? 'ledger ' + kh.cursorLedger.toLocaleString() : 'no auto-router credits yet'} · {kh ? kh.pending.length : '…'} queued<br /><span style={{ color: 'var(--db-ink-muted)' }}>event id {String(snap.config.cursor)}</span></div></div>
             {tokens.map((t) => {
               const sym = tokenById(t).symbol;
               const lia = snap.liabilities[t] ?? 0n;

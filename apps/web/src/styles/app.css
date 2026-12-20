@@ -251,3 +251,20 @@ input[type=range] { accent-color: var(--db-emerald); width: 100%; height: 18px; 
 }
 .pay-right .qr, .ac-qr .qr { border-color: var(--db-obsidian-border); }
 .qr-desktop .qr { border: 0; padding: 0; }
+
+/* fixes after first screenshot pass */
+.topbar-left, .topbar-right { flex-shrink: 0; }
+.nav-tab, .nav-tab span, .vault-selector, .status-chip, .key-badge { white-space: nowrap; }
+.topbar-nav { flex-shrink: 0; }
+.vault-selector select { max-width: 170px; text-overflow: ellipsis; }
+.proof-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.proof-item { min-width: 0; }
+.proof-item .v { overflow-wrap: anywhere; }
+.route-summary > div { min-width: 0; overflow-wrap: anywhere; }
+.topbar { min-width: 0; }
+.topbar-left { min-width: 0; flex-shrink: 1; }
+.vault-selector .sub { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.pay-sheet > * { min-width: 0; }
+.amt-box input { width: 100%; }
+.pay-sheet .powered-row { flex-wrap: wrap; gap: 6px; }
+.pay-sheet .powered-row > span { white-space: nowrap; }

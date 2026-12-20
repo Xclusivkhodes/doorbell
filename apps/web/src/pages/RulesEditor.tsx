@@ -29,11 +29,11 @@ export default function RulesEditor() {
   const [tokChoice, setTok] = useState<string>();
   const [amt, setAmt] = useState('');
   useEffect(() => { if (sub && !draft) setDraft(sub.rules.map((r) => structuredClone(r))); }, [sub, draft]);
-  // Start the preview from the sub-account's latest real payment, if there is one.
+  // Start the preview in the token of the sub-account's latest real payment; the amount defaults to the 1,000 reference.
   useEffect(() => {
     if (!act || amt) return;
     const last = [...act.vault].reverse().find((e) => e.ev.name === 'credited' && BigInt(e.ev.fields.subId as bigint) === sid);
-    if (last) { setTok(String(last.ev.fields.token)); setAmt(fmtDisplayAmount(BigInt(last.ev.fields.amount as bigint), 7).replace(/,/g, '')); }
+    if (last) { setTok(String(last.ev.fields.token));  }
   }, [act, sid, amt]);
   const tok = tokChoice ?? snap?.config.tokens.find((x) => tokenById(x).symbol === 'XLM') ?? snap?.config.tokens[0] ?? '';
   const now = snap?.ledgerTime ?? 0n;
@@ -43,7 +43,9 @@ export default function RulesEditor() {
   const typed = parseAmount(amt);
   const amount = typed && typed > 0n ? typed : refAmt;
   const bal = snap?.balances[String(sid)]?.[tok] ?? { free: 0n, locked: [] };
-  const preview = useMemo(() => (draft && !err ? previewDeposit(draft, tok, amount, bal, now) : undefined), [draft, amount, tok, bal, now, err]);
+  // A saved lock whose release time has since passed is skipped by the engine; still preview it.
+  const previewErr = err && sub && json(draft) === json(sub.rules) && /future/.test(err) ? undefined : err;
+  const preview = useMemo(() => (draft && !previewErr ? previewDeposit(draft, tok, amount, bal, now) : undefined), [draft, amount, tok, bal, now, previewErr]);
   if (!snap || !draft) return <Shell active="/rules"><Loading /></Shell>;
   if (!sub) return <Shell active="/rules"><Empty title="No such payment link" /></Shell>;
 

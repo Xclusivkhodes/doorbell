@@ -9,7 +9,7 @@ import { OnChainProofDrawer } from '../components/OnChainProofDrawer.tsx';
 import { useSubLabel } from './Overview.tsx';
 import { buildItems } from '../lib/activity.ts';
 import { readSpent, withdraw } from '../lib/vault.ts';
-import { tokenById } from '../lib/net.ts';
+import { tokenById, tokenLabel } from '../lib/net.ts';
 import { duration, fmtDisplayAmount, groups4, parseAmount, trunc, utc } from '../lib/format.ts';
 import { CHANNEL_DARK, previewFor, referenceAmount, segmentsOf } from '../lib/routing.ts';
 
@@ -64,7 +64,7 @@ export default function SubDetail() {
           <h1 className="page-title">{s.label}</h1>
         </div>
         <div className="page-actions">
-          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenById(x).symbol}</span>)}</div>
+          <div className="seg">{tokens.map((x) => <span key={x} className={x === tok ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTok(x)}>{tokenLabel(x, tokens)}</span>)}</div>
           <Link className="btn btn-outline" to={'/subs/' + id + '/policy'}><SlidersHorizontal {...I} />Withdrawal Limits</Link>
           <Link className="btn btn-outline" to={'/subs/' + id + '/rules'}>Edit Routing Rules</Link>
           <a className="btn btn-primary" href={asset('pay/' + s.w)} target="_blank" rel="noreferrer"><ExternalLink {...I} />Open Public /pay Page</a>
@@ -119,7 +119,7 @@ export default function SubDetail() {
           <section className="flow-board" style={{ padding: '14px 16px' }}>
             <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
               <span style={{ fontFamily: 'var(--db-font-display)', fontSize: 13.5, fontWeight: 600, color: '#FFFFFF' }}>Automatic routing on every payment</span>
-              <span className="mono" style={{ fontSize: 11, color: '#00D17A' }}>{route.segments.map((x) => Math.round(x.pct) + '%').join(' + ')}{route.segments.length ? ' = 100%' : ''}</span>
+              <span className="mono" style={{ fontSize: 11, color: '#00D17A' }}>{route.segments.map((x) => (Math.round(x.pct * 10) / 10) + '%').join(' + ')}{route.segments.length ? ' = 100%' : ''}</span>
             </div>
             <div className="split-bar" style={{ height: 10, background: '#1A241E', marginBottom: 10 }}>
               {route.segments.map((x, i) => <span key={i} style={{ width: x.pct + '%', background: CHANNEL_DARK[x.channel] }} />)}
@@ -135,7 +135,7 @@ export default function SubDetail() {
           <section className="sheet">
             <div className="sheet-head"><span className="row"><ArrowUpRight {...I} /><span className="sheet-title">Withdraw</span></span><span className="hint">Per withdrawal {p.perTxMax ? fmtDisplayAmount(p.perTxMax) : 'no limit'} · {p.periodMax ? fmtDisplayAmount(p.periodMax) + ' per ' + duration(Number(p.periodSecs)) : 'no period limit'}{windowLive ? ' · withdrawn ' + fmtDisplayAmount(sp!.spent) + ' this period' : ''}</span></div>
             <div className="sheet-body gap3">
-              {!isOwner && <span className="hint">Only the owner ({trunc(s.owner)}) can withdraw. Owner <Addr a={s.owner} copy={false} />.</span>}
+              {!isOwner && <span className="hint">Only the owner (<Addr a={s.owner} copy={false} />) can withdraw.</span>}
               <div className="grid2" style={{ gridTemplateColumns: '160px 1fr', gap: 12 }}>
                 <input className="input mono" placeholder={'0.00 ' + t.symbol} value={amt} onChange={(e) => setAmt(e.target.value)} />
                 <input className="input mono" style={{ fontSize: 12 }} placeholder="Destination G…, C… or W…" value={to} onChange={(e) => setTo(e.target.value.trim())} />
