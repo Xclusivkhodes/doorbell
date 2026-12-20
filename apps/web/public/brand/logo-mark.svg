@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Doorbell"><defs><mask id="db-logo-mark" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="33" cy="30" r="9" fill="#000"/></mask></defs><path fill="#1B3566" mask="url(#db-logo-mark)" d="M12 43H29A4 4 0 0 0 33 39V18A12.5 12.5 0 0 0 8 18V39A4 4 0 0 0 12 43Z"/><circle fill="#D29A2E" cx="33" cy="30" r="6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- Architectural doorway monolith -->
+  <path d="M4 3.5C4 2.67157 4.67157 2 5.5 2H22.5C23.3284 2 24 2.67157 24 3.5V9.5H19V7H9V25H19V22.5H24V28.5C24 29.3284 23.3284 30 22.5 30H5.5C4.67157 30 4 29.3284 4 28.5V3.5Z" fill="#0C110E"/>
+  <!-- Interior routing split indicator -->
+  <rect x="12" y="11" width="4" height="10" rx="1" fill="#0C110E"/>
+  <!-- Signal chime push-plate (incoming trigger) -->
+  <rect x="19" y="11.5" width="9" height="9" rx="1.5" fill="#007A4D"/>
+</svg>
